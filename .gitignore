@@ -1,0 +1,39 @@
+# Dependencies and build output
+/node_modules
+**/node_modules
+/tools/tests/.work
+/oh_modules
+**/oh_modules
+**/oh-package-lock.json5
+/local.properties
+/.idea
+**/build
+/.hvigor
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+
+# Signing material: never commit
+*.p12
+*.p7b
+*.p7c
+*.cer
+*.crt
+*.jks
+*.keystore
+*.key
+*.pem
+*.sign.json
+*_release.json5
+signingConfigs/*
+!signingConfigs/README.md
+
+# Machine-specific editor state
+.idea/
+*.iml
+local.properties
+.bitfun/
+.deveco/
