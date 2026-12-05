@@ -625,14 +625,17 @@ Potential next steps, in rough priority:
 
 ## 15. Environment / housekeeping
 
-- Project: `~/Projects/TwinDesk-HarmonyOS`.
-- The directory is not tracked by the repository at `~` (no commits for
-  this project were made here). Do not commit signing material, `build/`, `.hvigor/`,
-  `oh_modules/`, or `tools/tests/.work/`.
+- Project: `~/Projects/TwinDesk-HarmonyOS`, its own Git repository on
+  `main` (initial commit `21a1676`). Work in this project's `.git`.
+- `.gitignore` keeps generated trees (`build/`, `.hvigor/`, `oh_modules/`, `node_modules/`,
+  `tools/tests/.work/`, `.cxx/`, `.idea/`, `.deveco/`, `.bitfun/`) and all signing material
+  (`*.p12`, `*.p7b`, `*.cer`, keys, `signingConfigs/`) out. Do not force-add any of them.
 - Signing profile lives outside the project under `~/.ohos/config/` and is
-  **no longer referenced** by `build-profile.json5`: the product builds unsigned until a profile is
-  added locally. Re-adding it is a one-off DevEco action; do not commit the block.
+  **not referenced** by the committed `build-profile.json5`: the product builds unsigned until a
+  profile is added locally. Re-adding the `signingConfigs` block is a one-off DevEco action; do not
+  commit it (it contains encrypted passwords and machine paths).
 - `tools/tests/node_modules` exists locally for the test run; it is ignored.
 - `CHANGELOG.md` is the authoritative version history; bump `versionName`/`versionCode` in
   `AppScope/app.json5` and add an entry for every shipped change.
-- Current artifact: `entry/build/default/outputs/default/entry-default-signed.hap` (0.10.0).
+- Current artifact: `entry/build/default/outputs/default/entry-default-unsigned.hap` (0.10.0) from
+  the check-in profile; a signed HAP needs the local signing block above.

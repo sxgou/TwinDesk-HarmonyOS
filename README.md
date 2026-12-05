@@ -37,7 +37,7 @@ project implements the same guest role with:
 | Clipboard | `entry/src/main/ets/core/Clipboard.ets` | `clip`/`clip.policy`, Paste-button grant, echo prevention |
 | Files | `entry/src/main/ets/core/Files.ets` | `file.*`/`files.done`, chunks, SHA-256, batches, save locations, history |
 | Injection | `entry/src/main/cpp/napi_init.cpp` | `OH_Input_Inject*` bridge, DOM code → `KEYCODE_*` |
-| UI | `entry/src/main/ets/pages/Index.ets` | sidebar, pairing, permissions, settings, clipboard, files |
+| UI | `entry/src/main/ets/pages/Index.ets`, `entry/src/main/ets/components/` | sidebar, pairing, permissions, settings, clipboard; file page and transfer rows |
 
 `@ohos.net.webSocket` is not used because it cannot expose the peer certificate, and TwinDesk
 pins that certificate by SHA-256 and derives the pairing code from it. `TLSSocket` can.
@@ -269,7 +269,9 @@ AppScope/app.json5                     bundle name, icon, label
 build-profile.json5                    products, SDK versions
 entry/src/main/module.json5            abilities, INTERNET permission, 2in1/tablet
 entry/src/main/ets/entryability/       UIAbility, keep-screen-on, background task
-entry/src/main/ets/pages/Index.ets     the whole UI
+entry/src/main/ets/pages/Index.ets     the page: state, pages, overlays, navigation
+entry/src/main/ets/components/         Theme (palettes), TransferWidgets (job/history rows),
+                                       FilesSection (the Files page)
 entry/src/main/ets/core/               transport, protocol, session, driven side, discovery,
                                        clipboard, keyboard layouts, appearance modes, UI strings
 entry/src/main/cpp/                    NAPI input injection

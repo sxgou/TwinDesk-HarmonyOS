@@ -50,7 +50,10 @@ PC, and the settings moved into a sidebar.
 - Internally: file transfer lives in `core/Files.ets` (transport, batching, destinations, history);
   `run-files.js` adds 30+ checks across sending, receiving, batching, cancellation, limits and path
   handling, using an in-memory CoreFileKit stub with real per-handle offsets. The tests spotted a
-  real-API quirk: `fs.Stat.isDirectory()` is a method, not a property.
+  real-API quirk: `fs.Stat.isDirectory()` is a method, not a property. The Files page moved out of
+  `Index.ets` into `components/`: the palettes (`Theme.ets`), the transfer and history rows
+  (`TransferWidgets.ets`, progress driven by `@ObjectLink` so streaming does not rebuild the row)
+  and the page itself (`FilesSection.ets`), which keeps its state linked to the page.
 
 ## 0.9.8 — 2026-12-01
 

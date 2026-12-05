@@ -28,119 +28,9 @@ import {
   resolveLang,
   themeLabelKey
 } from '../core/Appearance';
-
-interface Palette {
-  bgTop: string;
-  bgBottom: string;
-  /** Ambient background glows: a faint accent / accent2 tint, alpha baked in. */
-  glowA: string;
-  glowB: string;
-  surface: string;
-  surfaceDeep: string;
-  field: string;
-  stroke: string;
-  strokeSoft: string;
-  strokeStrong: string;
-  text: string;
-  dim: string;
-  muted: string;
-  accent: string;
-  accent2: string;
-  accentSoft: string;
-  onAccent: string;
-  ok: string;
-  okSoft: string;
-  okLine: string;
-  onOk: string;
-  warn: string;
-  bad: string;
-  dangerSoft: string;
-  chip: string;
-  inset: string;
-  button: string;
-  scrim: string;
-  shadow: string;
-  shadowStrong: string;
-  /** The Paste security button: unapproved and approved fill, plus its white label. */
-  pasteOff: string;
-  pasteOn: string;
-  onPaste: string;
-}
-
-const DARK: Palette = {
-  bgTop: '#0a0f14',
-  bgBottom: '#101a24',
-  glowA: '#1F5aa9ff',
-  glowB: '#167ee0c2',
-  surface: '#141d26',
-  surfaceDeep: '#101820',
-  field: '#0b1219',
-  stroke: '#22303c',
-  strokeSoft: '#1b2833',
-  strokeStrong: '#2b3a48',
-  text: '#e9f0f8',
-  dim: '#93a6ba',
-  // Was #5d7082: only 3.3:1 on the card surfaces, below WCAG AA for the 11 px hints it is used on.
-  muted: '#7d90a3',
-  accent: '#5aa9ff',
-  accent2: '#7ee0c2',
-  accentSoft: '#122131',
-  onAccent: '#06131f',
-  ok: '#3ddc97',
-  okSoft: '#10241d',
-  okLine: '#1d4136',
-  onOk: '#04150c',
-  warn: '#f7bf4f',
-  bad: '#ff6b6b',
-  dangerSoft: '#2a1b20',
-  chip: '#15202b',
-  inset: '#0e1720',
-  button: '#1a2531',
-  scrim: '#B8000000',
-  shadow: '#66000000',
-  shadowStrong: '#99000000',
-  pasteOff: '#9A3412',
-  pasteOn: '#0e7a52',
-  onPaste: '#ffffff',
-};
-
-const LIGHT: Palette = {
-  bgTop: '#f6f8fc',
-  bgBottom: '#e8eef7',
-  glowA: '#142559d6',
-  glowB: '#100a7d63',
-  surface: '#ffffff',
-  surfaceDeep: '#f2f6fb',
-  field: '#ffffff',
-  stroke: '#dde5ee',
-  strokeSoft: '#e9eff6',
-  strokeStrong: '#c6d2e0',
-  text: '#101a24',
-  dim: '#46586b',
-  // Was #7b8da0: 3.4:1 on white. Every foreground below was checked against the background it is
-  // drawn on (card, inset, chip, okSoft/dangerSoft/accentSoft, the Paste button) for >= 4.5:1.
-  muted: '#58697c',
-  accent: '#2559d6',
-  accent2: '#0a7d63',
-  accentSoft: '#e8f0ff',
-  onAccent: '#ffffff',
-  ok: '#0a6b46',
-  okSoft: '#e7f8f0',
-  okLine: '#b9e6d3',
-  onOk: '#ffffff',
-  warn: '#965900',
-  bad: '#b32b2b',
-  dangerSoft: '#fdeceb',
-  chip: '#f1f5fa',
-  inset: '#f5f8fc',
-  button: '#eef3f9',
-  scrim: '#66000000',
-  shadow: '#1F000000',
-  shadowStrong: '#33000000',
-  pasteOff: '#9A3412',
-  pasteOn: '#0a6340',
-  onPaste: '#ffffff',
-};
+import { DARK, LIGHT, Palette } from '../components/Theme';
+import { FilesSection } from '../components/FilesSection';
+import { FileJobRow, TransferRecordRow } from '../components/TransferWidgets';
 
 /** How many log lines the details dialog shows. */
 const LOG_VIEW_LINES: number = 40;
@@ -208,84 +98,6 @@ function isPlausibleHost(host: string): boolean {
     return IPV6.test(host) && host.length > 2;
   }
   return HOSTNAME.test(host);
-}
-
-/**
- * The fast-moving half of a send (bar, bytes, speed), driven by the live job itself: @ObjectLink
- * repaints it in place, so the row around it is not rebuilt while a file streams and the hover
- * and clicks of the row's links keep working. The colours are set once per state change.
- */
-@Component
-struct JobProgressView {
-  @ObjectLink job: FileJob;
-  barColor: string = '#252525';
-  trackColor: string = '#333333';
-  textColor: string = '#888888';
-  noteColor: string = '#888888';
-
-  build() {
-    Column({ space: 6 }) {
-      Progress({ value: this.jobPercent(), total: 100, type: ProgressType.Linear })
-        .width('100%')
-        .color(this.barColor)
-        .backgroundColor(this.trackColor)
-
-      Row() {
-        Text(this.formatBytes(this.job.sent) + ' / ' + this.formatBytes(this.job.size) +
-          (this.job.state === 'sending' && this.job.speed > 0 ?
-            ' · ' + this.formatSpeed(this.job.speed) : ''))
-          .fontSize(10)
-          .fontColor(this.textColor)
-          .fontFamily('monospace')
-        if (this.job.note.length > 0) {
-          Blank()
-          Text(this.job.note)
-            .fontSize(10)
-            .fontColor(this.noteColor)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-            .textAlign(TextAlign.End)
-        }
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-  }
-
-  private jobPercent(): number {
-    if (this.job.state === 'done') {
-      return 100;
-    }
-    if (this.job.size <= 0) {
-      return 0;
-    }
-    return Math.min(99, Math.floor(this.job.sent * 100 / this.job.size));
-  }
-
-  private formatBytes(bytes: number): string {
-    if (bytes < 1024) {
-      return bytes + ' B';
-    }
-    if (bytes < 1024 * 1024) {
-      return (bytes / 1024).toFixed(1) + ' KB';
-    }
-    if (bytes < 1024 * 1024 * 1024) {
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
-    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-  }
-
-  private formatSpeed(bytesPerSec: number): string {
-    if (bytesPerSec < 1024) {
-      return Math.round(bytesPerSec) + ' B/s';
-    }
-    if (bytesPerSec < 1024 * 1024) {
-      return (bytesPerSec / 1024).toFixed(0) + ' KB/s';
-    }
-    return (bytesPerSec / (1024 * 1024)).toFixed(1) + ' MB/s';
-  }
 }
 
 @Entry
@@ -1154,31 +966,6 @@ struct Index {
     return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
   }
 
-  private jobStateColor(state: string): string {
-    if (state === 'done') {
-      return this.palette().ok;
-    }
-    if (state === 'refused') {
-      return this.palette().warn;
-    }
-    if (state === 'error') {
-      return this.palette().bad;
-    }
-    if (state === 'cancelled') {
-      return this.palette().muted;
-    }
-    if (state === 'queued') {
-      return this.palette().muted;
-    }
-    return this.palette().accent;
-  }
-
-  /** True while a job can still be stopped: it is queued, waiting, streaming or finishing. */
-  private jobCancellable(job: FileJob): boolean {
-    return job.state === 'queued' || job.state === 'offering' ||
-      job.state === 'sending' || job.state === 'ending';
-  }
-
   private cancelJob(job: FileJob): void {
     const client = this.client;
     if (client !== null) {
@@ -1193,13 +980,13 @@ struct Index {
     }
   }
 
-  /** The small line under a record's name: where the item went, like "鸿蒙PC → Mac电脑". */
-  private dirCaption(rec: TransferRecord): string {
-    return this.directionCaption(rec.dir, rec.peer);
+  /** This PC's name, falling back to the stored one while the field is empty. */
+  private meDisplayName(): string {
+    return this.deviceName.trim().length > 0 ? this.deviceName.trim() : Store.deviceName();
   }
 
   private directionCaption(dir: string, peer: string): string {
-    const me = this.deviceName.trim().length > 0 ? this.deviceName.trim() : Store.deviceName();
+    const me = this.meDisplayName();
     const other = peer.length > 0 ? peer : 'Mac';
     return dir === 'out' ? me + ' → ' + other : other + ' → ' + me;
   }
@@ -1252,14 +1039,6 @@ struct Index {
     if (client !== null) {
       client.files.answerIncoming(this.askId, accept);
     }
-  }
-
-  /** The records the history card shows after the direction filter. */
-  private filteredRecords(): TransferRecord[] {
-    if (this.recordsFilter === 'all') {
-      return this.records;
-    }
-    return this.records.filter((rec: TransferRecord): boolean => rec.dir === this.recordsFilter);
   }
 
   /** 'just now', '5 min ago', '3 h ago', '2 d ago' — coarse on purpose, no wall clock. */
@@ -2698,7 +2477,12 @@ struct Index {
       })
 
       ForEach(this.fileJobs, (job: FileJob) => {
-        this.jobRow(job)
+        FileJobRow({
+          job: job,
+          palette: this.palette(),
+          lang: this.effectiveLang(),
+          onCancel: (j: FileJob) => this.cancelJob(j)
+        })
       }, (job: FileJob) => job.id + '/' + job.state)
 
       // The transfer history, newest first, so this panel shows past sends alongside live jobs.
@@ -2725,7 +2509,15 @@ struct Index {
         Scroll() {
           Column({ space: 10 }) {
             ForEach(this.records, (rec: TransferRecord) => {
-              this.recordRow(rec)
+              TransferRecordRow({
+                rec: rec,
+                palette: this.palette(),
+                lang: this.effectiveLang(),
+                clock: this.clock,
+                meName: this.meDisplayName(),
+                onView: (r: TransferRecord) => this.viewInFolder(r),
+                onDelete: (r: TransferRecord) => this.deleteFileRecord(r)
+              })
             }, (rec: TransferRecord) => rec.dir + '/' + rec.at + '/' + rec.name + '/' + rec.state)
           }
           .width('100%')
@@ -3834,515 +3626,39 @@ struct Index {
     .padding({ left: 24, right: 24, top: 26, bottom: 26 })
   }
 
-  /** A transfer in flight (either direction), with its progress, inside the send card. */
-  @Builder
-  jobRow(job: FileJob) {
-    Column({ space: 6 }) {
-      Row() {
-        Text(job.name)
-          .fontSize(13)
-          .fontColor(this.palette().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-        Text(job.dir === 'in' ? '↓' : '↑')
-          .fontSize(12)
-          .fontColor(job.dir === 'in' ? this.palette().ok : this.palette().accent)
-          .padding({ left: 6 })
-          .accessibilityLevel('no')
-        Text(this.t('files.state.' + job.state))
-          .fontSize(11)
-          .fontColor(this.jobStateColor(job.state))
-          .padding({ left: 8 })
-        if (this.jobCancellable(job)) {
-          Text(this.t('files.cancel'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-            .padding({ left: 10, right: 2, top: 2, bottom: 2 })
-            .hoverEffect(HoverEffect.Highlight)
-            .focusable(true)
-            .focusBox(this.focusRing())
-            .onKeyEvent((event: KeyEvent) => {
-              if (this.activates(event)) {
-                this.cancelJob(job);
-              }
-            })
-            .onClick(() => this.cancelJob(job))
-        }
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      JobProgressView({
-        job: job,
-        barColor: this.jobStateColor(job.state),
-        trackColor: this.palette().strokeSoft,
-        textColor: this.palette().muted,
-        noteColor: job.state === 'error' ? this.palette().bad : this.palette().muted
-      })
-    }
-    .width('100%')
-    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .borderRadius(12)
-    .backgroundColor(this.palette().inset)
-    .border({ width: 1, color: this.palette().strokeSoft })
-  }
-
-  /** One finished transfer in the history card: an arrow, the direction, and where it went. */
-  @Builder
-  recordRow(rec: TransferRecord) {
-    Row({ space: 10 }) {
-      Text(rec.dir === 'out' ? '↑' : '↓')
-        .fontSize(14)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(rec.dir === 'out' ? this.palette().accent : this.palette().ok)
-        .width(24)
-        .height(24)
-        .textAlign(TextAlign.Center)
-        .borderRadius(12)
-        .backgroundColor(this.palette().strokeSoft)
-
-      Column({ space: 3 }) {
-        Text(rec.name)
-          .fontSize(13)
-          .fontColor(this.palette().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(this.dirCaption(rec) + ' · ' + this.formatBytes(rec.size) + ' · ' + this.formatRelative(rec.at))
-          .fontSize(10)
-          .fontColor(this.palette().muted)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (rec.dir === 'out' && rec.note.length > 0) {
-          Text(rec.note)
-            .fontSize(10)
-            .fontColor(this.palette().muted)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-
-      if (rec.dir === 'out') {
-        Text(this.t('files.state.' + rec.state))
-          .fontSize(11)
-          .fontColor(this.jobStateColor(rec.state))
-          .padding({ left: 8 })
-      }
-      if (rec.dir === 'in' && rec.path.length > 0) {
-        Text(this.t('files.view'))
-          .fontSize(12)
-          .fontColor(this.palette().accent)
-          .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event)) {
-              this.viewInFolder(rec);
-            }
-          })
-          .onClick(() => this.viewInFolder(rec))
-      }
-      Text(this.t('files.delete'))
-        .fontSize(12)
-        .fontColor(this.palette().muted)
-        .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-        .hoverEffect(HoverEffect.Highlight)
-        .focusable(true)
-        .focusBox(this.focusRing())
-        .onKeyEvent((event: KeyEvent) => {
-          if (this.activates(event)) {
-            this.deleteFileRecord(rec);
-          }
-        })
-        .onClick(() => this.deleteFileRecord(rec))
-    }
-    .width('100%')
-    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .borderRadius(12)
-    .backgroundColor(this.palette().inset)
-    .border({ width: 1, color: this.palette().strokeSoft })
-    .alignItems(VerticalAlign.Center)
-  }
-
-  /** One of the history card's direction-filter choices. */
-  @Builder
-  filterChip(mode: string, key: string) {
-    Text(this.t(key))
-      .fontSize(11)
-      .fontWeight(this.recordsFilter === mode ? FontWeight.Medium : FontWeight.Normal)
-      .fontColor(this.recordsFilter === mode ? this.palette().onAccent : this.palette().muted)
-      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-      .borderRadius(12)
-      .backgroundColor(this.recordsFilter === mode ? this.palette().accent : '#00000000')
-      .hoverEffect(HoverEffect.Highlight)
-      .focusable(true)
-      .focusBox(this.focusRing())
-      .onKeyEvent((event: KeyEvent) => {
-        if (this.activates(event)) {
-          this.recordsFilter = mode;
-        }
-      })
-      .onClick(() => {
-        this.recordsFilter = mode;
-      })
-  }
-
-  /** The dedicated transfer-history area: every sent and received file, newest first. */
-  @Builder
-  recordsCard() {
-    Column({ space: 10 }) {
-      Row() {
-        Row({ space: 4 }) {
-          this.filterChip('all', 'files.filterAll')
-          this.filterChip('in', 'files.filterIn')
-          this.filterChip('out', 'files.filterOut')
-        }
-        .padding(3)
-        .borderRadius(14)
-        .backgroundColor(this.palette().chip)
-        .border({ width: 1, color: this.palette().strokeSoft })
-        .alignItems(VerticalAlign.Center)
-
-        Blank()
-          .layoutWeight(1)
-
-        Text(this.t('files.recordsClear'))
-          .fontSize(12)
-          .fontColor(this.palette().muted)
-          .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event)) {
-              this.clearHistory();
-            }
-          })
-          .onClick(() => this.clearHistory())
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      if (this.records.length === 0) {
-        Column({ space: 6 }) {
-          Text(this.t('files.recordsEmpty'))
-            .fontSize(12)
-            .fontColor(this.palette().muted)
-          Text(this.t('files.recordsEmptyHint'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-        }
-        .width('100%')
-        .padding({ top: 20, bottom: 20 })
-        .alignItems(HorizontalAlign.Center)
-      } else if (this.filteredRecords().length === 0) {
-        Text(this.t('files.filterEmpty'))
-          .fontSize(11)
-          .fontColor(this.palette().muted)
-          .width('100%')
-          .padding({ top: 14, bottom: 14 })
-          .textAlign(TextAlign.Center)
-      } else {
-        ForEach(this.filteredRecords(), (rec: TransferRecord) => {
-          this.recordRow(rec)
-        }, (rec: TransferRecord) => rec.dir + '/' + rec.at + '/' + rec.name + '/' + rec.state)
-      }
-    }
-    .width('100%')
-    .padding(18)
-    .backgroundColor(this.palette().surface)
-    .borderRadius(20)
-    .border({ width: 1, color: this.palette().stroke })
-    .shadow({ radius: 22, color: this.palette().shadow, offsetY: 8 })
-  }
-
-  @Builder
-  sendCard() {
-    Column({ space: 14 }) {
-      Row() {
-        Text(this.t('files.hint'))
-          .fontSize(11)
-          .fontColor(this.palette().muted)
-          .lineHeight(16)
-          .layoutWeight(1)
-        Button(this.t('files.pick'), { type: ButtonType.Normal, stateEffect: true })
-          .height(34)
-          .borderRadius(9)
-          .padding({ left: 14, right: 14 })
-          .backgroundColor(this.palette().accent)
-          .linearGradient({ angle: 120, colors: [[this.palette().accent, 0.0], [this.palette().accent2, 1.0]] })
-          .fontColor(this.palette().onAccent)
-          .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .enabled(this.status === 'online')
-          .opacity(this.status === 'online' ? 1 : 0.5)
-          .onClick(() => this.pickAndSend())
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      Text(this.t('files.dropHere'))
-        .fontSize(11)
-        .fontColor(this.dragOver ? this.palette().accent : this.palette().muted)
-        .width('100%')
-        .padding({ top: this.dragOver ? 10 : 0, bottom: this.dragOver ? 10 : 0 })
-        .textAlign(TextAlign.Center)
-        .borderRadius(10)
-        .backgroundColor(this.dragOver ? this.palette().accentSoft : '#00000000')
-        .border({ width: 1, color: this.dragOver ? this.palette().accent : '#00000000' })
-
-      ForEach(this.fileJobs, (job: FileJob) => {
-        this.jobRow(job)
-      }, (job: FileJob) => job.id + '/' + job.state)
-
-      Divider()
-        .color(this.palette().strokeSoft)
-        .strokeWidth(1)
-
-      Row() {
-        Column({ space: 3 }) {
-          Text(this.t('files.mouseFirst'))
-            .fontSize(13)
-            .fontColor(this.palette().text)
-          Text(this.t('files.mouseFirstHint'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.mouseFirst })
-          .selectedColor(this.palette().accent)
-          .onChange((on: boolean) => this.setMouseFirst(on))
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      Divider()
-        .color(this.palette().strokeSoft)
-        .strokeWidth(1)
-
-      Row() {
-        Column({ space: 3 }) {
-          Text(this.t('files.sendLimit'))
-            .fontSize(13)
-            .fontColor(this.palette().text)
-          Text(this.t('files.sendLimitHint'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Text('−')
-          .fontSize(16)
-          .fontColor(this.palette().text)
-          .width(34)
-          .height(36)
-          .textAlign(TextAlign.Center)
-          .borderRadius(10)
-          .backgroundColor(this.palette().button)
-          .border({ width: 1, color: this.palette().stroke })
-          .opacity(this.sendLimit <= 1 ? 0.5 : 1)
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event) && this.sendLimit > 1) {
-              this.stepSendLimit(-1);
-            }
-          })
-          .onClick(() => {
-            if (this.sendLimit > 1) {
-              this.stepSendLimit(-1);
-            }
-          })
-
-        TextInput({ text: this.sendLimitText })
-          .width(56)
-          .height(36)
-          .margin({ left: 6, right: 6 })
-          .borderRadius(10)
-          .backgroundColor(this.palette().field)
-          .border({ width: 1, color: this.palette().stroke })
-          .fontColor(this.palette().text)
-          .fontSize(14)
-          .textAlign(TextAlign.Center)
-          .type(InputType.Number)
-          .maxLength(2)
-          .enterKeyType(EnterKeyType.Done)
-          .onChange((value: string) => {
-            this.sendLimitText = value;
-          })
-          .onSubmit(() => this.saveSendLimitText())
-          .onBlur(() => this.saveSendLimitText())
-
-        Text('+')
-          .fontSize(16)
-          .fontColor(this.palette().text)
-          .width(34)
-          .height(36)
-          .textAlign(TextAlign.Center)
-          .borderRadius(10)
-          .backgroundColor(this.palette().button)
-          .border({ width: 1, color: this.palette().stroke })
-          .opacity(this.sendLimit >= 10 ? 0.5 : 1)
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event) && this.sendLimit < 10) {
-              this.stepSendLimit(1);
-            }
-          })
-          .onClick(() => {
-            if (this.sendLimit < 10) {
-              this.stepSendLimit(1);
-            }
-          })
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-    .padding(18)
-    .backgroundColor(this.palette().surface)
-    .borderRadius(20)
-    .border({
-      width: this.dragOver ? 2 : 1,
-      color: this.dragOver ? this.palette().accent : this.palette().stroke
-    })
-    .shadow({ radius: 22, color: this.palette().shadow, offsetY: 8 })
-    .onDragEnter(() => {
-      this.dragOver = true;
-    })
-    .onDragLeave(() => {
-      this.dragOver = false;
-    })
-    .onDrop((event: DragEvent) => {
-      this.onFilesDrop(event);
-    })
-  }
-
-  @Builder
-  receiveCard() {
-    Column({ space: 14 }) {
-      Text(this.t('files.receiveHint'))
-        .fontSize(11)
-        .fontColor(this.palette().muted)
-        .lineHeight(16)
-        .width('100%')
-
-      Row({ space: 14 }) {
-        Column({ space: 3 }) {
-          Text(this.t('files.location'))
-            .fontSize(13)
-            .fontColor(this.palette().text)
-          Text(this.receiveLocationLabel())
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        if (this.receiveMode === 'custom') {
-          Text(this.t('files.locationReset'))
-            .fontSize(12)
-            .fontColor(this.palette().muted)
-            .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-            .hoverEffect(HoverEffect.Highlight)
-            .focusable(true)
-            .focusBox(this.focusRing())
-            .onKeyEvent((event: KeyEvent) => {
-              if (this.activates(event)) {
-                this.resetReceiveDir();
-              }
-            })
-            .onClick(() => this.resetReceiveDir())
-        }
-
-        Text(this.t('files.locationChange'))
-          .fontSize(12)
-          .fontColor(this.palette().accent)
-          .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event)) {
-              this.pickReceiveDir();
-            }
-          })
-          .onClick(() => this.pickReceiveDir())
-
-        Text(this.t('files.openFolder'))
-          .fontSize(12)
-          .fontColor(this.palette().accent)
-          .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox(this.focusRing())
-          .onKeyEvent((event: KeyEvent) => {
-            if (this.activates(event)) {
-              this.openReceiveFolder();
-            }
-          })
-          .onClick(() => this.openReceiveFolder())
-      }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 11, bottom: 11 })
-      .borderRadius(12)
-      .backgroundColor(this.palette().inset)
-      .border({ width: 1, color: this.palette().strokeSoft })
-      .alignItems(VerticalAlign.Center)
-
-      Row() {
-        Column({ space: 3 }) {
-          Text(this.t('files.askIncoming'))
-            .fontSize(13)
-            .fontColor(this.palette().text)
-          Text(this.t('files.askIncomingHint'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.askIncoming })
-          .selectedColor(this.palette().accent)
-          .onChange((on: boolean) => this.setAskIncoming(on))
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-    .padding(18)
-    .backgroundColor(this.palette().surface)
-    .borderRadius(20)
-    .border({ width: 1, color: this.palette().stroke })
-    .shadow({ radius: 22, color: this.palette().shadow, offsetY: 8 })
-  }
-
+  /** The Files page: send, receive and history, all owned by components/FilesSection. */
   @Builder
   filesPage() {
-    Column() {
-      this.sectionTitle('nav.files', true)
-      this.sendCard()
-
-      this.sectionTitle('files.receive', false)
-      this.receiveCard()
-
-      this.sectionTitle('files.records', false)
-      this.recordsCard()
-    }
-    .width('100%')
-    .constraintSize({ maxWidth: 820 })
-    .padding({ left: 24, right: 24, top: 26, bottom: 26 })
+    FilesSection({
+      jobs: $fileJobs,
+      records: $records,
+      dragOver: $dragOver,
+      recordsFilter: $recordsFilter,
+      mouseFirst: $mouseFirst,
+      sendLimit: $sendLimit,
+      sendLimitText: $sendLimitText,
+      askIncoming: $askIncoming,
+      receiveMode: $receiveMode,
+      online: this.status === 'online',
+      palette: this.palette(),
+      lang: this.effectiveLang(),
+      clock: this.clock,
+      meName: this.meDisplayName(),
+      receiveLocation: this.receiveLocationLabel(),
+      onPick: () => this.pickAndSend(),
+      onFilesDrop: (event: DragEvent) => this.onFilesDrop(event),
+      onClearHistory: () => this.clearHistory(),
+      onCancelJob: (job: FileJob) => this.cancelJob(job),
+      onViewRecord: (rec: TransferRecord) => this.viewInFolder(rec),
+      onDeleteRecord: (rec: TransferRecord) => this.deleteFileRecord(rec),
+      onSetMouseFirst: (on: boolean) => this.setMouseFirst(on),
+      onStepSendLimit: (delta: number) => this.stepSendLimit(delta),
+      onSaveSendLimitText: () => this.saveSendLimitText(),
+      onPickReceiveDir: () => this.pickReceiveDir(),
+      onOpenReceiveFolder: () => this.openReceiveFolder(),
+      onResetReceiveDir: () => this.resetReceiveDir(),
+      onSetAskIncoming: (on: boolean) => this.setAskIncoming(on)
+    })
   }
 
   @Builder
