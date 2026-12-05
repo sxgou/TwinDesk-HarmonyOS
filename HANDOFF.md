@@ -146,9 +146,21 @@ entry/src/main/ets/entryability/EntryAbility.ets
     Store init, keep screen on, continuous task (multiDeviceConnection).
 
 entry/src/main/ets/pages/Index.ets
-    The entire UI: palette, responsive layout, pairing/details overlays, chips, settings,
-    clipboard switch + Paste authorization, Files section (sender, receiver, history), discovery
-    list, i18n lookup.
+    The page: state, responsive layout, pairing/details overlays, chips, settings, clipboard
+    switch + Paste authorization, discovery list, i18n lookup, and the thin builders that place
+    the components below.
+
+entry/src/main/ets/components/Theme.ets
+    Palette interface and the DARK/LIGHT tables (contrast-checked hex values).
+
+entry/src/main/ets/components/TransferWidgets.ets
+    JobProgressView (bar/bytes/speed, driven by @ObjectLink), FileJobRow, TransferRecordRow.
+
+entry/src/main/ets/components/FilesSection.ets
+    The Files page: send card (picker/drag, live queue, mouse-first, files-at-once), receive card
+    (destination, ask-before-receive), history card with filters. State is @Link-ed to Index, so
+    the page still owns the one copy; callbacks are plain function members (no @Link for actions).
+    A callback may not be named onDrop: it would override CustomComponent's built-in attribute.
 
 entry/src/main/ets/core/Protocol.ets
     Wire constants, Msg/DisplayInfo, SAS hash/code, base64/hex helpers, sha1/sha256.
@@ -411,10 +423,11 @@ plain TypeScript (the `@Observed` decorator is the only ArkUI-ism) and has its o
 
 ## 10. UI / i18n notes
 
-- `Index.ets` is the whole UI. It is large; keep the existing palette/builders.
-- The Files section is one builder family in the same page: sender (picker/drag), live queue,
-  receiver prompt, destination row, history with filters. It follows the same rules as the rest:
-  keys not literals, focusable Text/Row with `onKeyEvent`, palette contrast.
+- `Index.ets` is the page; reusable UI lives in `components/`. Keep the existing palette/builders
+  rather than restyling.
+- The Files page is `components/FilesSection.ets`: sender (picker/drag), live queue, receiver
+  prompt, destination row, history with filters. It follows the same rules as the rest: keys not
+  literals, focusable Text/Row with `onKeyEvent`, palette contrast.
 - The destination picker returns a URI; call `fileShare.persistPermission()` on it, and
   `fileShare.activatePermission()` at launch so a remembered folder still opens. If activation
   fails, drop the stored URI and fall back to Downloads — do not keep offering a dead folder.
