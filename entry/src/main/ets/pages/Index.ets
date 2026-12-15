@@ -2168,21 +2168,22 @@ struct Index {
     // always be paired even when other computers are already saved.
     Stack() {
       Column() {
-        Column({ space: 4 }) {
+        Column({ space: 6 }) {
           Text(this.meDisplayName())
-            .fontSize(13)
+            .fontSize(15)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.palette().text)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
-          Row({ space: 6 }) {
+          Row({ space: 8 }) {
             Text(this.t('hero.localIp'))
-              .fontSize(11)
+              .fontSize(12)
               .fontColor(this.palette().muted)
               .flexShrink(0)
+            Blank()
             Text(this.localIp.length > 0 ? this.localIp : this.t('hero.noIp'))
-              .fontSize(12)
+              .fontSize(14)
               .fontColor(this.localIp.length > 0 ? this.palette().text : this.palette().muted)
               .fontFamily('monospace')
               .maxLines(1)
@@ -2190,9 +2191,9 @@ struct Index {
               .flexShrink(1)
             if (this.localIp.length > 0) {
               Text(this.t('clipboard.copy'))
-                .fontSize(11)
+                .fontSize(12)
                 .fontColor(this.palette().accent)
-                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                 .borderRadius(8)
                 .backgroundColor(this.palette().surface)
                 .border({ width: 1, color: this.palette().strokeSoft })
@@ -2212,20 +2213,23 @@ struct Index {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-        .padding({ left: 12, right: 12, top: 9, bottom: 9 })
+        .padding({ left: 14, right: 14, top: 12, bottom: 12 })
         .borderRadius(10)
         .backgroundColor(this.palette().inset)
         .border({ width: 1, color: this.palette().strokeSoft })
 
         Row({ space: 10 }) {
           Text(this.t('connect.byAddress'))
-            .fontSize(12)
-            .fontColor(this.palette().muted)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().text)
             .maxLines(1)
             .flexShrink(0)
 
+          Blank()
+
           TextInput({ text: this.address, placeholder: '192.168.1.20' })
-            .layoutWeight(1)
+            .width(260)
             .height(42)
             .borderRadius(10)
             .backgroundColor(this.palette().field)
