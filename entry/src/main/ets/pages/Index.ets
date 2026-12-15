@@ -987,7 +987,7 @@ struct Index {
 
   private directionCaption(dir: string, peer: string): string {
     const me = this.meDisplayName();
-    const other = peer.length > 0 ? peer : 'Mac';
+    const other = peer.length > 0 ? peer : 'Other computer';
     return dir === 'out' ? me + ' → ' + other : other + ' → ' + me;
   }
 

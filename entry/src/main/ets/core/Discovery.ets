@@ -77,7 +77,7 @@ export class DiscoveryBook {
       return false;
     }
     const port = wire.port !== undefined && wire.port > 0 && wire.port < 65536 ? wire.port : 47800;
-    const name = (wire.name !== undefined && wire.name.length > 0 ? wire.name : 'Mac').substring(0, 100);
+    const name = (wire.name !== undefined && wire.name.length > 0 ? wire.name : 'Other computer').substring(0, 100);
     const fp = normalizeFingerprint(wire.fp ?? '');
     const os = wire.os ?? 'mac';
     let device = this.found.get(id);

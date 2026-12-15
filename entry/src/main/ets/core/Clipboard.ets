@@ -191,7 +191,7 @@ export class ClipboardSync {
     try {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       pasteboard.getSystemPasteboard().setData(data).then(() => {
-        Log.add('Clipboard: applied ' + text.length + ' characters from the Mac');
+        Log.add('Clipboard: applied ' + text.length + ' characters from the other computer');
         this.onEvent('received', text.length.toString());
         this.rememberClip(text, 'in');
       }).catch((err: BusinessError) => {
@@ -220,7 +220,7 @@ export class ClipboardSync {
     msg.text = text;
     this.send(msg);
     this.lastSent = text;
-    Log.add('Clipboard: sent ' + text.length + ' characters to the Mac');
+    Log.add('Clipboard: sent ' + text.length + ' characters to the other computer');
     this.onEvent('sent', text.length.toString());
     this.rememberClip(text, 'out');
     return true;
@@ -387,7 +387,7 @@ export class ClipboardSync {
 
   private peerName(): string {
     const host = Store.host();
-    return host !== null ? host.name : 'Mac';
+    return host !== null ? host.name : 'Other computer';
   }
 
   private loadRecords(): void {

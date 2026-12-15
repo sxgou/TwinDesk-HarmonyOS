@@ -128,7 +128,7 @@ export class WsTransport {
           protocols: socket.Protocol.TLSv12
         },
         skipRemoteValidation: true
-      }), timeoutMs, 'The Mac did not answer (TLS)');
+      }), timeoutMs, 'The other computer did not answer (TLS)');
 
       const blob = await tls.getRemoteCertificate();
       this.fingerprint = await fingerprintOf(blob);

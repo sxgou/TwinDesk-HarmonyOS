@@ -116,7 +116,7 @@ export class Store {
     }
     const host = new HostRecord();
     host.id = Store.read('hostId', '') as string;
-    host.name = Store.read('hostName', 'Mac') as string;
+    host.name = Store.read('hostName', 'Other computer') as string;
     host.address = Store.read('hostAddress', '') as string;
     host.port = Store.read('hostPort', 47800) as number;
     host.fp = Store.read('hostFp', '') as string;

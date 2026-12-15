@@ -135,7 +135,7 @@ export class TwinDeskClient {
   async connect(): Promise<void> {
     const host = Store.host();
     if (host === null) {
-      this.setStatus('idle', 'Pair with a Mac first');
+      this.setStatus('idle', 'Pair with another computer first');
       return;
     }
     this.stop();
@@ -154,7 +154,7 @@ export class TwinDeskClient {
     }
     this.pairPhase = 'waiting';
     this.send(new Msg(T.PAIR_CONFIRM));
-    this.setStatus('waiting', 'Waiting for the Mac to allow this computer');
+    this.setStatus('waiting', 'Waiting for the other computer to allow this computer');
   }
 
   disconnect(): void {
@@ -234,7 +234,7 @@ export class TwinDeskClient {
     if (host !== null && ws !== null && host.fp.length > 0 && ws.fingerprint !== host.fp) {
       // The certificate is what the pairing was bound to. A different one means another
       // machine (or a man in the middle) answers at this address: never send the token.
-      this.setStatus('offline', 'The Mac’s certificate changed. Pair again only if you trust it.');
+      this.setStatus('offline', 'The other computer’s certificate changed. Pair again only if you trust it.');
       this.stop();
       return;
     }
@@ -251,7 +251,7 @@ export class TwinDeskClient {
       start.os = 'linux';
       start.commit = commit;
       this.send(start);
-      this.setStatus('pairing', 'Pairing: waiting for the Mac’s code');
+      this.setStatus('pairing', 'Pairing: waiting for the other computer’s code');
     }).catch((err: Error) => {
       this.setStatus('offline', 'Pairing failed: ' + err.message);
       this.stop();
@@ -270,7 +270,7 @@ export class TwinDeskClient {
     hello.os = 'linux';
     hello.token = host.token;
     this.send(hello);
-    this.setStatus('connecting', 'Waiting for the Mac');
+    this.setStatus('connecting', 'Waiting for the other computer');
     clearTimeout(this.helloTimer);
     this.helloTimer = setTimeout(() => {
       if (this.state !== 'online') {
@@ -298,7 +298,7 @@ export class TwinDeskClient {
         this.onPairOk(msg);
         return;
       case T.PAIR_CANCEL:
-        this.setStatus('offline', 'Pairing was cancelled on the Mac');
+        this.setStatus('offline', 'Pairing was cancelled on the other computer');
         this.stop();
         return;
       case T.WELCOME:
@@ -351,7 +351,7 @@ export class TwinDeskClient {
   private onNonce(msg: Msg): void {
     const nonce = msg.nonce ?? '';
     if (!isHex(nonce, 16, 64) || this.pairNw.length === 0) {
-      this.setStatus('offline', 'The Mac sent an invalid pairing answer');
+      this.setStatus('offline', 'The other computer sent an invalid pairing answer');
       this.stop();
       return;
     }
@@ -361,7 +361,7 @@ export class TwinDeskClient {
     const fp = this.fingerprint;
     sasCode(fp, this.pairNw, nonce).then((code: string) => {
       this.pairPhase = 'code';
-      this.setStatus('pairing', 'Compare the code with the Mac');
+      this.setStatus('pairing', 'Compare the code with the other computer');
       this.events.onPairCode(code);
     }).catch((err: Error) => {
       this.setStatus('offline', 'Pairing failed: ' + err.message);
@@ -376,13 +376,13 @@ export class TwinDeskClient {
     const token = msg.token ?? '';
     const id = msg.macId ?? '';
     if (token.length === 0 || id.length === 0) {
-      this.setStatus('offline', 'The Mac sent an invalid pairing answer');
+      this.setStatus('offline', 'The other computer sent an invalid pairing answer');
       this.stop();
       return;
     }
     const host = new HostRecord();
     host.id = id;
-    host.name = (msg.macName ?? 'Mac').substring(0, 64);
+    host.name = (msg.macName ?? 'Other computer').substring(0, 64);
     host.address = this.address;
     host.port = this.port;
     host.fp = this.fingerprint;
@@ -399,7 +399,7 @@ export class TwinDeskClient {
   private onWelcome(msg: Msg): void {
     clearTimeout(this.helloTimer);
     this.attempts = 0;
-    const name = msg.macName ?? 'Mac';
+    const name = msg.macName ?? 'Other computer';
     if (this.host !== null) {
       this.host.name = name;
       Store.saveHost(this.host);
@@ -414,13 +414,13 @@ export class TwinDeskClient {
 
   private onError(msg: Msg): void {
     const code = msg.code ?? '';
-    const message = msg.message ?? 'The Mac refused the session';
+    const message = msg.message ?? 'The other computer refused the session';
     Log.add('Host error: ' + code + ' ' + message);
     if (code === 'bad_token') {
       Store.forgetHost();
       this.host = null;
       this.events.onForgotten();
-      this.setStatus('offline', 'The Mac no longer knows this computer. Pair again.');
+      this.setStatus('offline', 'The other computer no longer knows this computer. Pair again.');
       this.stop();
       return;
     }

@@ -202,7 +202,7 @@ export class KvmDriven {
         const on = msg.on !== false;
         if (on !== this.linkOn) {
           this.linkOn = on;
-          Log.add(on ? 'Cursor sharing is on at the Mac' : 'Cursor sharing is off at the Mac');
+          Log.add(on ? 'Cursor sharing is on at the other computer' : 'Cursor sharing is off at the other computer');
         }
         return true;
       }
@@ -267,7 +267,7 @@ export class KvmDriven {
     }
     if (!this.acceptInput) {
       this.refuse(route, Refuse.NOT_ALLOWED);
-      Log.add('Refused the Mac: accepting input is off');
+      Log.add('Refused the other computer: accepting input is off');
       return;
     }
     if (Inject.authorization() !== 2) {
@@ -294,7 +294,7 @@ export class KvmDriven {
       const side = msg.side ?? this.localSide();
       this.place(isSide(side) ? side : this.localSide(), msg.offset ?? 0.5);
     }
-    Log.add('The Mac took the pointer' + (this.mouse ? '' : ' (keyboard only)'));
+    Log.add('The other computer took the pointer' + (this.mouse ? '' : ' (keyboard only)'));
     this.onWhere('driven');
   }
 
@@ -383,7 +383,7 @@ export class KvmDriven {
       home.offset = this.edgeOffset();
       this.send(home);
       this.sendCaps();
-      Log.add('Pointer back to the Mac');
+      Log.add('Pointer back to the other computer');
       this.toHome('home');
     }
   }

@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "TwinDesk client: share a Mac's mouse and keyboard with this computer"
+      "value": "TwinDesk client: share one mouse and keyboard between computers"
     },
     {
       "name": "EntryAbility_desc",
@@ -14,15 +14,15 @@
     },
     {
       "name": "read_pasteboard_reason",
-      "value": "Reads this computer's clipboard so copies made here can be shared with the paired Mac"
+      "value": "Reads this computer's clipboard so copies made here can be shared with the paired computer"
     },
     {
       "name": "download_dir_reason",
-      "value": "Saves files received from the Mac into the TwinDesk folder in Downloads"
+      "value": "Saves files received from the other computer into the TwinDesk folder in Downloads"
     },
     {
       "name": "file_persist_reason",
-      "value": "Keeps access to the folder you picked for saving files received from the Mac"
+      "value": "Keeps access to the folder you picked for saving files received from the other computer"
     }
   ]
 }

@@ -232,7 +232,7 @@ const bytes = (length, seed) =>
   ft.handle({ t: 'file.cancel', id: idRemote });
   check('the Mac cancelling an offer is honoured', !ft.jobs.some((j) => j.id === idRemote));
   check('and recorded as cancelled by the Mac',
-    (historyFor('remote.txt', 'out') || {}).note === 'cancelled by the Mac', historyFor('remote.txt', 'out'));
+    (historyFor('remote.txt', 'out') || {}).note === 'cancelled by the other computer', historyFor('remote.txt', 'out'));
 
   __fs.write('/pick/pausedout.txt', 'paused');
   await ft.sendUris(['file:///pick/pausedout.txt']);
@@ -240,7 +240,7 @@ const bytes = (length, seed) =>
   ft.handle({ t: 'file.cancel', id: idPausedOut, pause: true });
   check('a paused send leaves the live list', !ft.jobs.some((j) => j.id === idPausedOut));
   check('and says the Mac paused it',
-    (historyFor('pausedout.txt', 'out') || {}).note === 'paused by the Mac', historyFor('pausedout.txt', 'out'));
+    (historyFor('pausedout.txt', 'out') || {}).note === 'paused by the other computer', historyFor('pausedout.txt', 'out'));
 
   // ---- Receiving: offers the protocol does not allow ----------------------------------------
   const overCap = 16 * 1024 * 1024 * 1024 * 1024 + 1;

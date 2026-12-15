@@ -20,7 +20,7 @@ check('several arguments are filled',
   Strings.get('en', 'retry', ['2', '3']) === 'Automatic retry #2 in ~3 s',
   Strings.get('en', 'retry', ['2', '3']));
 check('an English string keeps its typography',
-  Strings.get('en', 'headline.code').includes('Mac’s'));
+  Strings.get('en', 'headline.code').includes('other computer’s'));
 check('a Chinese string is Chinese',
   Strings.get('zh', 'chip.pointer.here') === '指针在这台电脑上');
 

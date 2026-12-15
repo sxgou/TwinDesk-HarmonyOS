@@ -406,7 +406,7 @@ export class FileTransfer {
   /** The paired Mac's name, for the direction captions. */
   private peerName(): string {
     const host = Store.host();
-    return host !== null ? host.name : 'Mac';
+    return host !== null ? host.name : 'Other computer';
   }
 
   /** How many transfer records to keep; 20 unless the setting says otherwise. */
@@ -772,7 +772,7 @@ export class FileTransfer {
         this.dropPending(id);
         this.retireOut(job);
         this.changed();
-        Log.add('The Mac did not accept ' + job.name + ' in time');
+        Log.add('The other computer did not accept ' + job.name + ' in time');
       }
     }, ACCEPT_TIMEOUT_MS);
     const offer = new Msg(T.FILE_OFFER);
@@ -783,7 +783,7 @@ export class FileTransfer {
     offer.count = 1;
     this.send(offer);
     this.changed();
-    Log.add('Offered ' + job.name + ' (' + job.size + ' bytes) to the Mac');
+    Log.add('Offered ' + job.name + ' (' + job.size + ' bytes) to the other computer');
   }
 
   /** True for messages this module owns, so nothing else sees them. */
@@ -829,7 +829,7 @@ export class FileTransfer {
           } else {
             entry.job.state = 'error';
             entry.job.note = msg.error ?? '';
-            Log.add('The Mac rejected ' + entry.job.name + ' after ' +
+            Log.add('The other computer rejected ' + entry.job.name + ' after ' +
               Math.round(entry.job.sent / 1024) + ' KB: ' + (msg.error ?? 'unknown error'));
             this.retireOut(entry.job);
           }
@@ -1464,17 +1464,17 @@ export class FileTransfer {
       }
       this.onEvent('askTimeout', ask.name, 0, id);
       this.changed();
-      Log.add('The Mac withdrew its offer of ' + ask.name);
+      Log.add('The other computer withdrew its offer of ' + ask.name);
       return;
     }
     const out = this.pending.get(id);
     if (out !== undefined) {
       out.job.state = 'cancelled';
-      out.job.note = pause ? 'paused by the Mac' : 'cancelled by the Mac';
+      out.job.note = pause ? 'paused by the other computer' : 'cancelled by the other computer';
       this.dropPending(id);
       this.retireOut(out.job);
       this.changed();
-      Log.add('The Mac stopped receiving ' + out.job.name);
+      Log.add('The other computer stopped receiving ' + out.job.name);
       return;
     }
     const inc = this.incoming.get(id);
@@ -1489,11 +1489,11 @@ export class FileTransfer {
       // Best effort cleanup of the partial file.
     }
     inc.job.state = 'cancelled';
-    inc.job.note = pause ? 'paused by the Mac' : 'cancelled by the Mac';
+    inc.job.note = pause ? 'paused by the other computer' : 'cancelled by the other computer';
     this.removeJob(id);
     if (pause) {
       this.batches.delete(inc.batch);
-      Log.add('The Mac paused its batch; ' + inc.name + ' ended quietly');
+      Log.add('The other computer paused its batch; ' + inc.name + ' ended quietly');
     } else {
       this.batchStep(inc.batch, false);
       Log.add('Sender cancelled ' + inc.name);

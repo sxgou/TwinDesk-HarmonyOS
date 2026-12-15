@@ -285,8 +285,8 @@ export struct TransferRecordRow {
 
   /** "HarmonyOS PC → Mac", matching the record's direction. */
   private directionCaption(): string {
-    const me = this.meName.length > 0 ? this.meName : 'Mac';
-    const other = this.rec.peer.length > 0 ? this.rec.peer : 'Mac';
+    const me = this.meName.length > 0 ? this.meName : 'This PC';
+    const other = this.rec.peer.length > 0 ? this.rec.peer : 'Other computer';
     return this.rec.dir === 'out' ? me + ' → ' + other : other + ' → ' + me;
   }
 
