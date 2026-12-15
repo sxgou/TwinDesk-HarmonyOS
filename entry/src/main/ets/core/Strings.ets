@@ -82,7 +82,7 @@ const EN: Record<string, string> = {
 
   'nearby.title': 'Nearby computers',
   'nearby.empty': 'No computers found yet. Make sure TwinDesk is running on the other computer and both computers are on the same network.',
-  'nearby.scan': 'Search again',
+  'nearby.scan': 'Refresh',
 
   'steps.title': 'How sharing works',
   'steps.1': 'Keep TwinDesk running on the other computer and leave its window open.',
@@ -330,7 +330,7 @@ const ZH: Record<string, string> = {
 
   'nearby.title': '附近的电脑',
   'nearby.empty': '暂未发现电脑。请确认另一台电脑上的 TwinDesk 正在运行，且两台电脑在同一网络。',
-  'nearby.scan': '重新搜索',
+  'nearby.scan': '刷新',
 
   'steps.title': '共享方式',
   'steps.1': '保持另一台电脑上的 TwinDesk 运行，窗口不要关闭。',
