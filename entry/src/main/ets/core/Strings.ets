@@ -390,7 +390,7 @@ const ZH: Record<string, string> = {
   'clipboard.unpin': '取消置顶',
   'clipboard.delete': '删除',
 
-  'files.send': '发送到另一台电脑',
+  'files.send': '发送至另一台电脑',
   'files.pick': '选择文件',
   'files.hint': '文件会先向另一台电脑发出请求，对方接受后保存到它的“下载”文件夹。',
   'files.cancel': '取消',

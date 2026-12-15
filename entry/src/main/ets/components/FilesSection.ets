@@ -48,7 +48,7 @@ export struct FilesSection {
 
   build() {
     Column() {
-      this.sectionTitle('nav.files', true)
+      this.sectionTitle('files.send', true)
       this.sendCard()
 
       this.sectionTitle('files.receive', false)
