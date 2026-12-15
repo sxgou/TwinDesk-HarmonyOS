@@ -1,7 +1,7 @@
 import { ColorMetrics, display, LengthMetrics } from '@kit.ArkUI';
 import { KeyCode } from '@kit.InputKit';
 import { abilityAccessCtrl, bundleManager, PermissionRequestResult, Permissions, Want } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { connection } from '@kit.NetworkKit';
 import { fileShare, picker } from '@kit.CoreFileKit';
 import { unifiedDataChannel, uniformDataStruct, uniformTypeDescriptor } from '@kit.ArkData';
@@ -1000,6 +1000,24 @@ struct Index {
     const me = this.meDisplayName();
     const other = peer.length > 0 ? peer : 'Other computer';
     return dir === 'out' ? me + ' → ' + other : other + ' → ' + me;
+  }
+
+  /** Copies this PC's LAN address so it can be pasted on the other computer. */
+  private copyLocalIp(): void {
+    const ip = this.localIp.trim();
+    if (ip.length === 0) {
+      return;
+    }
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, ip);
+      pasteboard.getSystemPasteboard().setData(data).then(() => {
+        this.toast(this.t('toast.ipCopied'));
+      }).catch((err: BusinessError) => {
+        Log.add('Could not copy the IP address: ' + err.message);
+      });
+    } catch (err) {
+      Log.add('Could not copy the IP address: ' + (err as Error).message);
+    }
   }
 
   private copyClipRecord(rec: ClipRecord): void {
@@ -2150,26 +2168,62 @@ struct Index {
     // always be paired even when other computers are already saved.
     Stack() {
       Column() {
-        Row({ space: 8 }) {
-          Text(this.t('hero.localIp'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
-          Blank()
-          Text(this.localIp.length > 0 ? this.localIp : this.t('hero.noIp'))
-            .fontSize(12)
-            .fontColor(this.localIp.length > 0 ? this.palette().text : this.palette().muted)
-            .fontFamily('monospace')
+        Column({ space: 4 }) {
+          Text(this.meDisplayName())
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().text)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Row({ space: 6 }) {
+            Text(this.t('hero.localIp'))
+              .fontSize(11)
+              .fontColor(this.palette().muted)
+              .flexShrink(0)
+            Text(this.localIp.length > 0 ? this.localIp : this.t('hero.noIp'))
+              .fontSize(12)
+              .fontColor(this.localIp.length > 0 ? this.palette().text : this.palette().muted)
+              .fontFamily('monospace')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .flexShrink(1)
+            if (this.localIp.length > 0) {
+              Text(this.t('clipboard.copy'))
+                .fontSize(11)
+                .fontColor(this.palette().accent)
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                .borderRadius(8)
+                .backgroundColor(this.palette().surface)
+                .border({ width: 1, color: this.palette().strokeSoft })
+                .hoverEffect(HoverEffect.Highlight)
+                .focusable(true)
+                .focusBox(this.focusRing())
+                .onKeyEvent((event: KeyEvent) => {
+                  if (this.activates(event)) {
+                    this.copyLocalIp();
+                  }
+                })
+                .onClick(() => this.copyLocalIp())
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
         .padding({ left: 12, right: 12, top: 9, bottom: 9 })
         .borderRadius(10)
         .backgroundColor(this.palette().inset)
         .border({ width: 1, color: this.palette().strokeSoft })
-        .alignItems(VerticalAlign.Center)
 
         Row({ space: 10 }) {
+          Text(this.t('connect.byAddress'))
+            .fontSize(12)
+            .fontColor(this.palette().muted)
+            .maxLines(1)
+            .flexShrink(0)
+
           TextInput({ text: this.address, placeholder: '192.168.1.20' })
             .layoutWeight(1)
             .height(42)

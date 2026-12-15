@@ -76,8 +76,9 @@ const EN: Record<string, string> = {
   'saved.current': 'Current',
   'saved.connect': 'Connect',
 
-  'hero.localIp': 'This PC’s IP',
+  'hero.localIp': 'This PC’s address',
   'hero.noIp': 'Not attached to a network',
+  'connect.byAddress': 'Connect by address',
 
   'nearby.title': 'Nearby computers',
   'nearby.empty': 'No computers found yet. Make sure TwinDesk is running on the other computer and both computers are on the same network.',
@@ -260,6 +261,7 @@ const EN: Record<string, string> = {
   'toast.needAddress': 'Enter the other computer’s IP address first',
   'toast.badAddress': 'Enter the other computer’s address, for example 192.168.1.20',
   'toast.badPort': 'The port must be between 1 and 65535',
+  'toast.ipCopied': 'IP address copied',
   'forget.title': 'Forget the paired computer?',
   'forget.message': 'The pairing with {0} will be removed, and the six digits will have to be compared again.',
   'forget.confirm': 'Forget',
@@ -322,8 +324,9 @@ const ZH: Record<string, string> = {
   'saved.current': '当前',
   'saved.connect': '连接',
 
-  'hero.localIp': '本机 IP',
+  'hero.localIp': '本机地址',
   'hero.noIp': '未接入网络',
+  'connect.byAddress': '通过地址连接',
 
   'nearby.title': '附近的电脑',
   'nearby.empty': '暂未发现电脑。请确认另一台电脑上的 TwinDesk 正在运行，且两台电脑在同一网络。',
@@ -506,6 +509,7 @@ const ZH: Record<string, string> = {
   'toast.needAddress': '请先输入另一台电脑的 IP 地址',
   'toast.badAddress': '请按 192.168.1.20 这样的格式填写另一台电脑的地址',
   'toast.badPort': '端口必须在 1 到 65535 之间',
+  'toast.ipCopied': '已复制 IP 地址',
   'forget.title': '忘记已配对的电脑？',
   'forget.message': '将删除与 {0} 的配对信息，之后需要重新核对六位配对码。',
   'forget.confirm': '忘记',
