@@ -2178,7 +2178,7 @@ struct Index {
             .width('100%')
           Row({ space: 8 }) {
             Text(this.t('hero.localIp'))
-              .fontSize(12)
+              .fontSize(14)
               .fontColor(this.palette().muted)
               .flexShrink(0)
             Blank()
@@ -2217,6 +2217,11 @@ struct Index {
         .borderRadius(10)
         .backgroundColor(this.palette().inset)
         .border({ width: 1, color: this.palette().strokeSoft })
+
+        Divider()
+          .color(this.palette().strokeSoft)
+          .strokeWidth(1)
+          .margin({ top: 12, bottom: 12 })
 
         Row({ space: 10 }) {
           Text(this.t('connect.byAddress'))
@@ -2264,7 +2269,10 @@ struct Index {
           }
         }
         .width('100%')
-        .margin({ top: 10 })
+        .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+        .borderRadius(10)
+        .backgroundColor(this.palette().inset)
+        .border({ width: 1, color: this.palette().strokeSoft })
         .alignItems(VerticalAlign.Center)
 
         Row() {
