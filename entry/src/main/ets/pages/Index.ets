@@ -1777,6 +1777,7 @@ struct Index {
         .fontWeight(FontWeight.Medium)
         .fontColor(this.palette().text)
     }
+    .width('100%')
     .alignItems(VerticalAlign.Center)
   }
 
@@ -2213,10 +2214,6 @@ struct Index {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-        .padding({ left: 14, right: 14, top: 12, bottom: 12 })
-        .borderRadius(10)
-        .backgroundColor(this.palette().inset)
-        .border({ width: 1, color: this.palette().strokeSoft })
 
         Divider()
           .color(this.palette().strokeSoft)
@@ -2269,10 +2266,6 @@ struct Index {
           }
         }
         .width('100%')
-        .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-        .borderRadius(10)
-        .backgroundColor(this.palette().inset)
-        .border({ width: 1, color: this.palette().strokeSoft })
         .alignItems(VerticalAlign.Center)
 
         Row() {
@@ -3638,10 +3631,10 @@ struct Index {
       this.savedCard()
 
       GridRow({ columns: 12, gutter: 18 }) {
-        GridCol({ span: { xs: 12, lg: 7 } }) {
+        GridCol({ span: { xs: 12, lg: 6 } }) {
           this.stepsCard()
         }
-        GridCol({ span: { xs: 12, lg: 5 } }) {
+        GridCol({ span: { xs: 12, lg: 6 } }) {
           this.notesCard()
         }
       }
