@@ -2305,7 +2305,7 @@ struct Index {
               .fontColor(this.palette().text)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
+              .flexShrink(1)
             if (this.savedBadge(host).length > 0) {
               Text(this.savedBadge(host))
                 .fontSize(10)
@@ -2315,9 +2315,11 @@ struct Index {
                 .backgroundColor(this.palette().surface)
                 .border({ width: 1, color: this.palette().strokeSoft })
                 .maxLines(1)
+                .flexShrink(0)
             }
           }
           .width('100%')
+          .justifyContent(FlexAlign.Start)
           .alignItems(VerticalAlign.Center)
 
           Text(this.savedMeta(host))
