@@ -69,6 +69,13 @@ const EN: Record<string, string> = {
   'mac.autoConnect': 'Connect on launch',
   'mac.autoConnectHint': 'Start the session as soon as the app opens.',
 
+  'saved.title': 'Saved computers',
+  'saved.hint': 'Pick a saved computer to connect right away, or pair a new one with the bar above.',
+  'saved.empty': 'No saved computers yet.',
+  'saved.emptyHint': 'Pair a computer with the address bar above and it will be kept here.',
+  'saved.current': 'Current',
+  'saved.connect': 'Connect',
+
   'hero.localIp': 'This PC’s IP',
   'hero.noIp': 'Not attached to a network',
 
@@ -307,6 +314,13 @@ const ZH: Record<string, string> = {
   'mac.pairAgain': '重新配对…',
   'mac.autoConnect': '启动时自动连接',
   'mac.autoConnectHint': '打开应用后立即开始会话。',
+
+  'saved.title': '已保存的电脑',
+  'saved.hint': '从下面选择一台已保存的电脑即可直接连接，也可以在上方输入新电脑地址进行配对。',
+  'saved.empty': '还没有已保存的电脑。',
+  'saved.emptyHint': '在上方输入地址与另一台电脑配对后，会保存在这里。',
+  'saved.current': '当前',
+  'saved.connect': '连接',
 
   'hero.localIp': '本机 IP',
   'hero.noIp': '未接入网络',

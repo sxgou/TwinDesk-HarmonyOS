@@ -150,6 +150,10 @@ as <kbd>Ctrl</kbd>+<kbd>C</kbd>. Turn it off to send the physical keys instead.
    pairing on that computer.
 4. Press **Connect**.
 
+The address bar stays at the top of the **Connection** page, so another computer can always be
+paired from there. Every paired computer is kept under **Saved computers**: click a saved computer
+to make it active and connect right away, or use **Forget** to remove just that one.
+
 The **Appearance** card switches between light and dark colors, and between English and 简体中文.
 **System** follows this PC's dark mode and display language until you pick one, and keeps following
 it afterwards; an explicit choice is remembered and wins. **Keyboard layout** should be set to this

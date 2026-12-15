@@ -95,7 +95,7 @@ function compile() {
     'globalThis.Observed = globalThis.Observed || ((cls) => cls);\n' +
     fs.readFileSync(filesJs, 'utf8'));
   for (const name of ['run-kvm.js', 'run-client.js', 'run-layout.js', 'run-discovery.js', 'run-clip.js',
-    'run-strings.js', 'run-appearance.js', 'run-files.js']) {
+    'run-strings.js', 'run-appearance.js', 'run-files.js', 'run-store.js']) {
     fs.copyFileSync(path.join(HERE, name), path.join(JS, name));
   }
 }
@@ -119,5 +119,6 @@ run(path.join(JS, 'run-clip.js'));
 run(path.join(JS, 'run-strings.js'));
 run(path.join(JS, 'run-appearance.js'));
 run(path.join(JS, 'run-files.js'));
+run(path.join(JS, 'run-store.js'));
 run(path.join(HERE, 'verify-protocol.js'), HERE);
 console.log('\nAll test suites passed.');

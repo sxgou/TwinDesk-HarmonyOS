@@ -119,8 +119,11 @@ struct Index {
   @State invertScroll: boolean = false;
   @State where: string = 'home';
   @State paired: boolean = false;
+  @State hostId: string = '';
   @State hostName: string = '';
   @State hostFp: string = '';
+  /** Every saved computer, newest first; the active one is marked by hostId. */
+  @State savedHosts: HostRecord[] = [];
   @State displayText: string = '';
   /** 'auto' follows the system colour mode; 'light' / 'dark' are explicit choices. */
   @State themeMode: string = MODE_AUTO;
@@ -147,8 +150,6 @@ struct Index {
   @State macClipboard: boolean = true;
   /** The persistent clipboard-read permission is granted for this run. */
   @State clipPersistent: boolean = false;
-  /** The paired host's card shows the address form again (a re-pair was asked for). */
-  @State showPairForm: boolean = false;
   /** The sidebar's page: 'overview' (the default), 'connect', 'mouse', 'clipboard', 'files' or 'general'. */
   @State page: string = 'overview';
   /** The Mac's input method language while it is typing (k.kd `im`); '' when none. */
@@ -228,6 +229,8 @@ struct Index {
     const host = Store.host();
     if (host !== null) {
       this.applyHost(host);
+    } else {
+      this.refreshSavedHosts();
     }
     this.loadAppearance();
     this.loadLocalIp();
@@ -264,6 +267,11 @@ struct Index {
         }
         if (state === 'online') {
           this.pendingConnect = false;
+          const active = Store.host();
+          if (active !== null) {
+            this.hostName = active.name;
+          }
+          this.refreshSavedHosts();
         }
       },
       onPairCode: (value: string) => {
@@ -278,9 +286,12 @@ struct Index {
       },
       onForgotten: () => {
         this.paired = false;
+        this.hostId = '';
         this.hostName = '';
         this.hostFp = '';
         this.showCode = false;
+        this.pendingConnect = false;
+        this.refreshSavedHosts();
       },
       onWhere: (place: string) => {
         this.where = place;
@@ -1238,10 +1249,16 @@ struct Index {
 
   private applyHost(host: HostRecord): void {
     this.paired = true;
+    this.hostId = host.id;
     this.hostName = host.name;
     this.hostFp = host.fp;
     this.address = host.address;
     this.port = host.port.toString();
+    this.refreshSavedHosts();
+  }
+
+  private refreshSavedHosts(): void {
+    this.savedHosts = Store.hosts();
   }
 
   private refreshDisplay(): void {
@@ -1351,6 +1368,10 @@ struct Index {
     this.port = port.toString();
     this.code = '';
     this.showCode = false;
+    if (this.status === 'online' || this.isBusy()) {
+      client.disconnect();
+      this.pendingConnect = false;
+    }
     client.pair(split.host, port);
   }
 
@@ -1370,15 +1391,19 @@ struct Index {
     client.connect();
   }
 
+  private disconnectSession(): void {
+    const client = this.client;
+    if (client !== null) {
+      client.disconnect();
+    }
+    // An explicit Disconnect also cancels a launch connect that was still waiting for the grant.
+    this.pendingConnect = false;
+    this.showCode = false;
+  }
+
   private primaryAction(): void {
     if (this.status === 'online' || this.isBusy()) {
-      const client = this.client;
-      if (client !== null) {
-        client.disconnect();
-      }
-      // An explicit Disconnect also cancels a launch connect that was still waiting for the grant.
-      this.pendingConnect = false;
-      this.showCode = false;
+      this.disconnectSession();
       return;
     }
     if (this.paired) {
@@ -1388,13 +1413,47 @@ struct Index {
     }
   }
 
+  /** Picks a saved computer from the list and starts a session with it right away. */
+  private connectSaved(host: HostRecord): void {
+    const client = this.client;
+    if (client === null) {
+      return;
+    }
+    const active = this.paired && this.hostId === host.id;
+    if (active) {
+      if (this.status === 'online' || this.status === 'connecting' ||
+        this.status === 'waiting') {
+        return;
+      }
+      if (this.status === 'pairing') {
+        client.disconnect();
+        this.pendingConnect = false;
+        this.showCode = false;
+      }
+      this.startConnect();
+      return;
+    }
+    if (this.status === 'online' || this.isBusy()) {
+      client.disconnect();
+      this.pendingConnect = false;
+      this.showCode = false;
+    }
+    const selected = Store.activateHost(host.id);
+    if (selected === null) {
+      this.refreshSavedHosts();
+      return;
+    }
+    this.applyHost(selected);
+    this.startConnect();
+  }
+
   private confirmPair(): void {
     const client = this.client;
     if (client !== null) {
       client.confirmPair();
     }
     this.showCode = false;
-    this.focusIn(this.paired ? 'primaryAction' : 'pairAction');
+    this.focusIn('pairAction');
   }
 
   private cancelPair(): void {
@@ -1403,26 +1462,33 @@ struct Index {
       client.disconnect();
     }
     this.showCode = false;
-    this.focusIn(this.paired ? 'primaryAction' : 'pairAction');
+    this.focusIn('pairAction');
   }
 
-  private forget(): void {
+  private forgetHost(host: HostRecord): void {
     const client = this.client;
-    if (client !== null) {
-      client.forget();
+    if (this.paired && this.hostId === host.id) {
+      if (client !== null) {
+        client.forget();
+      }
+      this.paired = false;
+      this.hostId = '';
+      this.hostName = '';
+      this.hostFp = '';
+      this.showCode = false;
+      this.pendingConnect = false;
+    } else {
+      Store.forgetHost(host.id);
     }
-    this.paired = false;
-    this.hostName = '';
-    this.hostFp = '';
-    this.showCode = false;
+    this.refreshSavedHosts();
   }
 
   /**
    * Asks before forgetting: it drops the token and the pinned fingerprint, so the six-digit
-   * comparison has to be done again with the Mac.
+   * comparison has to be done again with the other computer.
    */
-  private confirmForget(): void {
-    const name = this.hostName.length > 0 ? this.hostName : this.t('action.theMac');
+  private confirmForgetHost(host: HostRecord): void {
+    const name = host.name.length > 0 ? host.name : this.t('action.theMac');
     try {
       this.getUIContext().showAlertDialog({
         title: this.t('forget.title'),
@@ -1435,13 +1501,13 @@ struct Index {
         secondaryButton: {
           value: this.t('forget.confirm'),
           fontColor: this.palette().bad,
-          action: () => this.forget()
+          action: () => this.forgetHost(host)
         }
       });
     } catch (err) {
       // No UI context to ask with: better to keep the action reachable than to drop it.
       Log.add('Could not ask before forgetting: ' + (err as Error).message);
-      this.forget();
+      this.forgetHost(host);
     }
   }
 
@@ -1605,13 +1671,76 @@ struct Index {
     return '#4D' + this.palette().accent.substring(1);
   }
 
-  /** The re-pair form is open: not busy and not in a session, so the address fields show. */
-  private showRepair(): boolean {
-    return this.paired && this.showPairForm && !this.isBusy() && this.status !== 'online';
+  private isSavedActive(host: HostRecord): boolean {
+    return this.paired && this.hostId === host.id;
   }
 
-  private fpShort(): string {
-    return this.hostFp.length >= 16 ? this.t('mac.pinned') + ' · ' + this.hostFp.substring(0, 16) : '';
+  /** A short line under a saved host: address, port and the pinned fingerprint prefix. */
+  private savedMeta(host: HostRecord): string {
+    const addr = host.address + ':' + host.port;
+    return host.fp.length >= 16 ? addr + '  ·  ' + this.t('mac.pinned') + ' ' + host.fp.substring(0, 16) : addr;
+  }
+
+  /** The badge on a saved row: connected/busy/offline for the active host, Current otherwise. */
+  private savedBadge(host: HostRecord): string {
+    if (!this.isSavedActive(host)) {
+      return '';
+    }
+    if (this.status === 'online') {
+      return this.t('status.connected');
+    }
+    if (this.status === 'connecting' || this.status === 'waiting') {
+      return this.statusLabel();
+    }
+    if (this.status === 'offline') {
+      return this.t('status.offline');
+    }
+    return this.t('saved.current');
+  }
+
+  private savedBadgeColor(host: HostRecord): string {
+    if (!this.isSavedActive(host)) {
+      return this.palette().muted;
+    }
+    if (this.status === 'online') {
+      return this.palette().ok;
+    }
+    if (this.status === 'connecting' || this.status === 'waiting') {
+      return this.palette().warn;
+    }
+    if (this.status === 'offline') {
+      return this.palette().bad;
+    }
+    return this.palette().accent;
+  }
+
+  private savedActionKey(host: HostRecord): string {
+    if (!this.isSavedActive(host)) {
+      return 'saved.connect';
+    }
+    if (this.status === 'online') {
+      return 'action.disconnect';
+    }
+    if (this.status === 'connecting' || this.status === 'waiting') {
+      return 'action.cancel';
+    }
+    return 'saved.connect';
+  }
+
+  private savedAction(host: HostRecord): void {
+    if (this.isSavedActive(host) && (this.status === 'online' || this.status === 'connecting' ||
+      this.status === 'waiting')) {
+      this.disconnectSession();
+      return;
+    }
+    this.connectSaved(host);
+  }
+
+  private savedKey(host: HostRecord): string {
+    const active = this.isSavedActive(host) ? '1' : '0';
+    const state = this.isSavedActive(host) ? this.status : '';
+    return host.id + '/' + host.name + '/' + host.address + '/' + host.port + '/' + host.fp +
+      '/' + active + '/' + state;
   }
 
   // ---- building blocks ----
@@ -2017,15 +2146,10 @@ struct Index {
 
   @Builder
   pairCard() {
-    // The same gradient ring, holding the connection zone: the pair form when there is no host
-    // yet (or a re-pair was asked for), the paired host's line when there is one.
+    // The connection zone keeps the address bar at the top at all times, so a new computer can
+    // always be paired even when other computers are already saved.
     Stack() {
       Column() {
-      Divider()
-        .color(this.palette().strokeSoft)
-        .strokeWidth(1)
-
-      if (!this.paired) {
         Row({ space: 8 }) {
           Text(this.t('hero.localIp'))
             .fontSize(11)
@@ -2040,7 +2164,6 @@ struct Index {
         }
         .width('100%')
         .padding({ left: 12, right: 12, top: 9, bottom: 9 })
-        .margin({ top: 16 })
         .borderRadius(10)
         .backgroundColor(this.palette().inset)
         .border({ width: 1, color: this.palette().strokeSoft })
@@ -2150,148 +2273,6 @@ struct Index {
           .width('100%')
           .margin({ top: 8 })
         }
-      } else {
-        Row({ space: 10 }) {
-          Column({ space: 3 }) {
-            Text(this.hostName.length > 0 ? this.hostName : this.t('mac.paired'))
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.palette().text)
-            Text(this.fpShort())
-              .fontSize(11)
-              .fontColor(this.palette().muted)
-              .fontFamily('monospace')
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-
-          Text(this.t('mac.pinned'))
-            .fontSize(11)
-            .fontColor(this.palette().ok)
-            .padding({ left: 9, right: 9, top: 4, bottom: 4 })
-            .borderRadius(12)
-            .backgroundColor(this.palette().okSoft)
-            .border({ width: 1, color: this.palette().okLine })
-
-          Text(this.t('mac.pairAgain'))
-            .fontSize(12)
-            .fontColor(this.palette().muted)
-            .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-            .hoverEffect(HoverEffect.Highlight)
-            .focusable(true)
-            .focusBox(this.focusRing())
-            .onKeyEvent((event: KeyEvent) => {
-              if (this.activates(event)) {
-                this.showPairForm = !this.showPairForm;
-              }
-            })
-            .onClick(() => {
-              this.showPairForm = !this.showPairForm;
-            })
-
-          Text(this.t('mac.forget'))
-            .fontSize(12)
-            .fontColor(this.palette().muted)
-            .padding({ left: 8, right: 2, top: 2, bottom: 2 })
-            .hoverEffect(HoverEffect.Highlight)
-            .focusable(true)
-            .focusBox(this.focusRing())
-            .onKeyEvent((event: KeyEvent) => {
-              if (this.activates(event)) {
-                this.confirmForget();
-              }
-            })
-            .onClick(() => this.confirmForget())
-        }
-        .width('100%')
-        .margin({ top: 16 })
-        .alignItems(VerticalAlign.Center)
-
-        if (this.showRepair()) {
-          Row({ space: 8 }) {
-            Text(this.t('hero.localIp'))
-              .fontSize(11)
-              .fontColor(this.palette().muted)
-            Blank()
-            Text(this.localIp.length > 0 ? this.localIp : this.t('hero.noIp'))
-              .fontSize(12)
-              .fontColor(this.localIp.length > 0 ? this.palette().text : this.palette().muted)
-              .fontFamily('monospace')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-          .width('100%')
-          .padding({ left: 12, right: 12, top: 9, bottom: 9 })
-          .margin({ top: 14 })
-          .borderRadius(10)
-          .backgroundColor(this.palette().inset)
-          .border({ width: 1, color: this.palette().strokeSoft })
-          .alignItems(VerticalAlign.Center)
-
-          Row({ space: 10 }) {
-            TextInput({ text: this.address, placeholder: '192.168.1.20' })
-              .layoutWeight(1)
-              .height(42)
-              .borderRadius(10)
-              .backgroundColor(this.palette().field)
-              .border({ width: 1, color: this.palette().stroke })
-              .fontColor(this.palette().text)
-              .placeholderColor(this.palette().muted)
-              .fontSize(14)
-              .enterKeyType(EnterKeyType.Go)
-              .onChange((value: string) => {
-                this.address = value;
-              })
-              .onSubmit(() => this.startPair())
-
-            Button(this.t('action.pairShort'), { type: ButtonType.Normal, stateEffect: true })
-              .height(42)
-              .borderRadius(10)
-              .padding({ left: 20, right: 20 })
-              .backgroundColor(this.palette().accent)
-              .linearGradient({ angle: 120, colors: [[this.palette().accent, 0.0], [this.palette().accent2, 1.0]] })
-              .shadow({ radius: 10, color: this.primaryShadow(), offsetY: 4 })
-              .fontColor(this.palette().onAccent)
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .onClick(() => this.startPair())
-
-            if (this.isBusy()) {
-              LoadingProgress()
-                .width(22)
-                .height(22)
-                .color(this.palette().accent)
-            }
-          }
-          .width('100%')
-          .margin({ top: 10 })
-          .alignItems(VerticalAlign.Center)
-        } else {
-          Row() {
-            Column({ space: 3 }) {
-              Text(this.t('mac.autoConnect'))
-                .fontSize(14)
-                .fontColor(this.palette().text)
-              Text(this.t('mac.autoConnectHint'))
-                .fontSize(11)
-                .fontColor(this.palette().muted)
-            }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
-
-            Toggle({ type: ToggleType.Switch, isOn: this.autoConnect })
-              .selectedColor(this.palette().accent)
-              .onChange((on: boolean) => {
-                this.autoConnect = on;
-                Store.setBool('autoConnect', on);
-              })
-          }
-          .width('100%')
-          .margin({ top: 14 })
-          .alignItems(VerticalAlign.Center)
-        }
-      }
-
       }
       .width('100%')
       .padding(20)
@@ -2303,6 +2284,166 @@ struct Index {
     .borderRadius(22)
     .linearGradient({ angle: 140, colors: [[this.palette().accent, 0.0], [this.palette().accent2, 1.0]] })
     .shadow({ radius: 30, color: this.palette().shadow, offsetY: 12 })
+  }
+
+  @Builder
+  savedHostRow(host: HostRecord) {
+    Row({ space: 6 }) {
+      Row({ space: 10 }) {
+        Column()
+          .width(8)
+          .height(8)
+          .borderRadius(4)
+          .backgroundColor(this.savedBadgeColor(host))
+          .accessibilityLevel('no')
+
+        Column({ space: 3 }) {
+          Row({ space: 8 }) {
+            Text(host.name.length > 0 ? host.name : this.t('mac.paired'))
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.palette().text)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+            if (this.savedBadge(host).length > 0) {
+              Text(this.savedBadge(host))
+                .fontSize(10)
+                .fontColor(this.savedBadgeColor(host))
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                .borderRadius(10)
+                .backgroundColor(this.palette().surface)
+                .border({ width: 1, color: this.palette().strokeSoft })
+                .maxLines(1)
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Text(this.savedMeta(host))
+            .fontSize(11)
+            .fontColor(this.palette().muted)
+            .fontFamily('monospace')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+      }
+      .layoutWeight(1)
+      .alignItems(VerticalAlign.Center)
+      .hoverEffect(HoverEffect.Highlight)
+      .focusable(true)
+      .focusBox(this.focusRing())
+      .onKeyEvent((event: KeyEvent) => {
+        if (this.activates(event)) {
+          this.connectSaved(host);
+        }
+      })
+      .onClick(() => this.connectSaved(host))
+
+      Text(this.t(this.savedActionKey(host)))
+        .fontSize(12)
+        .fontColor(this.savedActionKey(host) === 'action.disconnect' ? this.palette().bad : this.palette().accent)
+        .padding({ left: 8, right: 6, top: 4, bottom: 4 })
+        .hoverEffect(HoverEffect.Highlight)
+        .focusable(true)
+        .focusBox(this.focusRing())
+        .onKeyEvent((event: KeyEvent) => {
+          if (this.activates(event)) {
+            this.savedAction(host);
+          }
+        })
+        .onClick(() => this.savedAction(host))
+
+      Text(this.t('mac.forget'))
+        .fontSize(12)
+        .fontColor(this.palette().muted)
+        .padding({ left: 6, right: 6, top: 4, bottom: 4 })
+        .hoverEffect(HoverEffect.Highlight)
+        .focusable(true)
+        .focusBox(this.focusRing())
+        .onKeyEvent((event: KeyEvent) => {
+          if (this.activates(event)) {
+            this.confirmForgetHost(host);
+          }
+        })
+        .onClick(() => this.confirmForgetHost(host))
+    }
+    .width('100%')
+    .padding({ left: 12, right: 8, top: 10, bottom: 10 })
+    .borderRadius(12)
+    .backgroundColor(this.isSavedActive(host) ? this.palette().accentSoft : this.palette().inset)
+    .border({
+      width: 1,
+      color: this.isSavedActive(host) ? this.palette().accent : this.palette().strokeSoft
+    })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  savedCard() {
+    Column({ space: 12 }) {
+      this.cardTitle('saved.title')
+
+      if (this.savedHosts.length === 0) {
+        Column({ space: 6 }) {
+          Text(this.t('saved.empty'))
+            .fontSize(12)
+            .fontColor(this.palette().muted)
+          Text(this.t('saved.emptyHint'))
+            .fontSize(11)
+            .fontColor(this.palette().muted)
+            .textAlign(TextAlign.Center)
+        }
+        .width('100%')
+        .padding({ top: 12, bottom: 12 })
+        .alignItems(HorizontalAlign.Center)
+      } else {
+        Text(this.t('saved.hint'))
+          .fontSize(11)
+          .fontColor(this.palette().muted)
+          .lineHeight(16)
+          .width('100%')
+
+        ForEach(this.savedHosts, (host: HostRecord) => {
+          this.savedHostRow(host)
+        }, (host: HostRecord) => this.savedKey(host))
+
+        Divider()
+          .color(this.palette().strokeSoft)
+          .strokeWidth(1)
+
+        Row() {
+          Column({ space: 3 }) {
+            Text(this.t('mac.autoConnect'))
+              .fontSize(14)
+              .fontColor(this.palette().text)
+            Text(this.t('mac.autoConnectHint'))
+              .fontSize(11)
+              .fontColor(this.palette().muted)
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Toggle({ type: ToggleType.Switch, isOn: this.autoConnect })
+            .selectedColor(this.palette().accent)
+            .onChange((on: boolean) => {
+              this.autoConnect = on;
+              Store.setBool('autoConnect', on);
+            })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+    }
+    .width('100%')
+    .padding(18)
+    .backgroundColor(this.palette().surface)
+    .borderRadius(20)
+    .border({ width: 1, color: this.palette().stroke })
+    .shadow({ radius: 22, color: this.palette().shadow, offsetY: 8 })
   }
 
   /** The connected panel's big machine: a monitor drawn with shapes, inside a rounded tile. */
@@ -3426,6 +3567,7 @@ struct Index {
   connectPage() {
     Column({ space: 18 }) {
       this.pairCard()
+      this.savedCard()
 
       GridRow({ columns: 12, gutter: 18 }) {
         GridCol({ span: { xs: 12, lg: 7 } }) {
