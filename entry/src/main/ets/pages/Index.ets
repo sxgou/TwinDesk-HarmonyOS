@@ -1781,6 +1781,24 @@ struct Index {
     .alignItems(VerticalAlign.Center)
   }
 
+  /** Card title sized to its text, for headers that put actions to the right inside a Row. */
+  @Builder
+  cardTitleInline(key: string) {
+    Row({ space: 8 }) {
+      Column()
+        .width(4)
+        .height(15)
+        .borderRadius(2)
+        .linearGradient({ angle: 180, colors: [[this.palette().accent, 0.0], [this.palette().accent2, 1.0]] })
+        .accessibilityLevel('no')
+      Text(this.t(key))
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.palette().text)
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
   @Builder
   chip(key: string, color: string, args?: string[]) {
     Row({ space: 6 }) {
@@ -2631,7 +2649,7 @@ struct Index {
   overviewSendCard() {
     Column({ space: 12 }) {
       Row() {
-        this.cardTitle('overview.quickFiles')
+        this.cardTitleInline('overview.quickFiles')
 
         Blank()
 
@@ -2761,7 +2779,7 @@ struct Index {
   overviewClipboardCard() {
     Column({ space: 12 }) {
       Row() {
-        this.cardTitle('overview.quickClipboard')
+        this.cardTitleInline('overview.quickClipboard')
 
         Blank()
 
