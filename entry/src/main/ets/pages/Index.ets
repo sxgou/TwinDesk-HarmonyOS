@@ -2270,13 +2270,18 @@ struct Index {
 
         Row() {
           Text(this.t('nearby.title'))
-            .fontSize(11)
-            .fontColor(this.palette().muted)
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().text)
           Blank()
           Text(this.t('nearby.scan'))
-            .fontSize(11)
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
             .fontColor(this.palette().accent)
-            .padding({ left: 8, right: 2, top: 2, bottom: 2 })
+            .padding({ left: 11, right: 11, top: 5, bottom: 5 })
+            .borderRadius(9)
+            .backgroundColor(this.palette().accentSoft)
+            .border({ width: 1, color: this.palette().accent })
             .hoverEffect(HoverEffect.Highlight)
             .focusable(true)
             .focusBox(this.focusRing())
@@ -2288,7 +2293,7 @@ struct Index {
             .onClick(() => this.refreshDiscovery())
         }
         .width('100%')
-        .margin({ top: 14 })
+        .margin({ top: 18 })
         .alignItems(VerticalAlign.Center)
 
         if (this.nearby.length === 0) {
