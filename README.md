@@ -274,7 +274,17 @@ constants and pairing hashes against its implementation.
 
 ## Screenshots
 
-See [`docs/screenshots/`](docs/screenshots/) — captures will be added after the first device run.
+Captured on a HarmonyOS PC in Chinese; device names, addresses and history entries are illustrative.
+
+| Overview | Connection |
+| --- | --- |
+| <a href="docs/screenshots/overview.jpg"><img src="docs/screenshots/overview.jpg" width="420" alt="Overview"></a> | <a href="docs/screenshots/connect.jpg"><img src="docs/screenshots/connect.jpg" width="420" alt="Connection"></a> |
+| **Files** | **Mouse & keyboard** |
+| <a href="docs/screenshots/files.jpg"><img src="docs/screenshots/files.jpg" width="420" alt="Files"></a> | <a href="docs/screenshots/input.jpg"><img src="docs/screenshots/input.jpg" width="420" alt="Mouse and keyboard"></a> |
+| **General** | |
+| <a href="docs/screenshots/general.jpg"><img src="docs/screenshots/general.jpg" width="420" alt="General"></a> | |
+
+More captures and capture instructions are in [`docs/screenshots/`](docs/screenshots/).
 
 ## Layout
 
