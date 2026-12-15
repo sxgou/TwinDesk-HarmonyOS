@@ -6,22 +6,23 @@ HarmonyOS client implements, plus the reasons behind a few choices.
 
 ## Session
 
-- One WSS connection to the Mac, TCP **47800**. The Mac's certificate is self-signed; the client
+- One WSS connection to the other computer, TCP **47800**. Its certificate is self-signed; the
+  client
   sets `skipRemoteValidation` and pins the SHA-256 of the DER certificate instead.
 - **Order matters on HarmonyOS:** `bind()` first, then `on('message'/'close'/'error')`, then
   `connect()`, then `send()`. `on()` registers its listener in an event manager that `bind()`
   creates; called earlier, it is silently ignored, and the symptom is a host that never answers
   because the upgrade response has nowhere to go.
 - Messages are JSON objects with a `t` field.
-- `ping`/`pong` every 1000 ms; the Mac drops a socket after 8000 ms of silence, and while the Mac
-  is driving it goes home after 2000 ms without a message from this side. The 1 s ping covers both.
+- `ping`/`pong` every 1000 ms; the other computer drops a socket after 8000 ms of silence, and
+  while it is driving it goes home after 2000 ms without a message from this side. The 1 s ping covers both.
 - Reconnect is attempted with a capped backoff (0.5 s → 10 s) after an unexpected close, but not
   while pairing.
 
 ## Pairing (guest side)
 
 ```
-guest                                    host (Mac)
+guest                                    host (other computer)
   |  pair.start {v:1, id, name, os, commit}  |
   | ---------------------------------------> |
   |             pair.nonce {nonce}           |
@@ -31,7 +32,7 @@ guest                                    host (Mac)
   |   both show sasCode(fp, nw, nm)          |
   |  pair.confirm                            |
   | ---------------------------------------> |
-  |         (the Mac's user clicks Allow)    |
+  |     (the user on the host clicks Allow)  |
   |  pair.ok {token, macId, macName, os}     |
   | <--------------------------------------- |
   |  hello {v:1, id, name, os, token}        |
@@ -60,11 +61,11 @@ guest                                    host (Mac)
 - Clipboard text is the small exception: `clip` in, `clip.policy`/`clip.request` out; no queue and
   no `clip.image*`.
 - `k.ge` (trackpad gestures) and `k.mod` (crossing modifier state). Ignoring `k.mod` is safe: the
-  Mac only arms its crossing-modifier watch when this side claims `crossingModifierV1` in
+  host only arms its crossing-modifier watch when this side claims `crossingModifierV1` in
   `kvm.accept`, which it does not.
 - Bluetooth discovery, invite beacons and mesh. Plain UDP discovery v2 is read for the nearby list:
   `{t:"beacon", v:1, id, name, port, fp, os}` on UDP 47801, plus a broadcast `probe` now and then.
-- `k.kd`/`k.ku` carry `ch` (the letter the key types on the Mac) and `im` (its input-method
+- `k.kd`/`k.ku` carry `ch` (the letter the key types on the other computer) and `im` (its input-method
   language). `ch` is used with Ctrl/Cmd to move a shortcut to this layout's letter key; `im` is
   shown in the UI. `tx` is not typed: HarmonyOS has no global text-typing API, so the physical key
   is used, like TwinDesk's helpers without `type: true`.
@@ -88,15 +89,16 @@ The slow lane, over the same WSS connection. Message types:
   larger. `sha256` is lowercase hex of the complete file.
 - `file.chunk.data` is standard base64. 64 KiB of raw bytes becomes ~87 KiB of base64, comfortably
   under TwinDesk's frame limit.
-- A single file carries `index: 1, count: 1`. A Mac-side batch shares one non-empty `batch` string
-  across its offers, with `count` the number of files and `index` the file's place in it. `rel` is
+- A single file carries `index: 1, count: 1`. A batch from the other computer shares one non-empty
+  `batch` string across its offers, with `count` the number of files and `index` the file's place in it. `rel` is
   the file's path relative to the batch root, `/`-separated; the receiver keeps those folders and
   sanitises every segment (no `..`, no absolute paths, depth capped).
 - The receiver sends `file.done` for every offer that reaches a terminal state (landed, refused,
   cancelled/error) and sends `files.done` **once**, when the number of terminal files equals the
   batch's `count`. `files.done.ok` is true only if every file landed; `where` is the folder used;
   `files` is the number that landed.
-- `file.cancel {id, pause:true}` is how a sender abandons a whole batch (the Mac's "pause"/stop):
+- `file.cancel {id, pause:true}` is how a sender abandons a whole batch (the other computer's
+  "pause"/stop):
   the receiver drops the batch quietly and sends **no** `files.done`. Every other cancel still counts
   toward the batch and ends with `files.done`.
 - Incoming files are verified against `size` and `sha256` before being kept; a mismatch discards the
@@ -112,19 +114,19 @@ On connect the client sends `kvm.displays`:
 {"t":"kvm.displays","displays":[{"id":"0","x":0,"y":0,"w":1280,"h":800,"scale":2,"primary":true,"name":"HarmonyOS"}]}
 ```
 
-`w`/`h` are the primary display in **points** (vp), integers, which is what the Mac's crossing map
-expects. `scale` is `densityPixels`.
+`w`/`h` are the primary display in **points** (vp), integers, which is what the other computer's
+crossing map expects. `scale` is `densityPixels`.
 
-When the Mac's pointer reaches the shared edge it sends:
+When the other computer's pointer reaches the shared edge it sends:
 
 ```json
 {"t":"kvm.take","route":7,"mouse":true,"keyboard":true,"crossingModifierV1":true,
  "crossingFlags":0,"side":"left","offset":0.42}
 ```
 
-- `side` is already **this machine's** entry side (the Mac sends `opposite(pcSide)`), and `offset`
+- `side` is already **this machine's** entry side (the host sends `opposite(pcSide)`), and `offset`
   is the fraction along that edge. The client places the pointer there and injects it.
-- It must answer at once, or the Mac gives up after 1000 ms:
+- It must answer at once, or the other computer gives up after 1000 ms:
 
 ```json
 {"t":"kvm.accept","route":7}
@@ -134,7 +136,7 @@ When the Mac's pointer reaches the shared edge it sends:
   `{"t":"kvm.refuse","route":7,"why":"not_allowed"}`. (`busy` is for "already driving someone",
   which cannot happen here.)
 
-Then the Mac sends relative input:
+Then the other computer sends relative input:
 
 > **Button order differs.** TwinDesk's wire order is the platform one: 0 left, 1 right, 2 middle,
 > 3 back, 4 forward (see `linux-helper/src/inject.c`, `XBUTTON = {1,3,2,8,9}`). The injection API
@@ -148,7 +150,7 @@ Then the Mac sends relative input:
 | `k.wh` | `dx`, `dy`, `mode: "line"|"pixel"` | `AXIS_BEGIN → AXIS_UPDATE → AXIS_END` in vp; one line is ×40 vp, pixel deltas pass through, `dy` flipped (wire is DOM sign), whole-vp steps. With Shift held, one notch (or ~160 px) sends PageUp/PageDown instead (Shift released around the key), for terminals that ignore the wheel |
 | `k.kd` / `k.ku` | `code` (DOM `KeyboardEvent.code`), optional `ch`/`tx`/`im` | mapped to `KEYCODE_*` and injected; the extras are ignored |
 
-`kvm.release {route}` (the Mac went home by its own means) ends driven mode locally.
+`kvm.release {route}` (the other computer went home by its own means) ends driven mode locally.
 
 ### Returning
 
@@ -161,8 +163,8 @@ client sends
 {"t":"kvm.home","route":7,"offset":0.51}
 ```
 
-and stops injecting. `offset` is this machine's fraction along the shared edge; the Mac maps it
-onto its own side with `KvmMap.land()`, which keeps it inside the part of its edge that actually
+and stops injecting. `offset` is this machine's fraction along the shared edge; the other computer
+maps it onto its own side with `KvmMap.land()`, which keeps it inside the part of its edge that actually
 touches this display, so an approximation is safe.
 
 Held keys and buttons are released on every transition (`kvm.home`, `kvm.release`, disconnect), so

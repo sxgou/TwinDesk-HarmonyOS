@@ -13,9 +13,9 @@ repeated.
 
 ## 1. What this project is
 
-A standalone HarmonyOS PC client for [TwinDesk](https://github.com/InukaAsith/TwinDesk). The Mac
-runs stock TwinDesk as the **host** (it owns the keyboard/mouse); this app is the **guest**: it
-receives `kvm.take`, `k.mm`, `k.md`, `k.wh`, `k.kd`/`k.ku`, injects them locally, and sends
+A standalone HarmonyOS PC client for [TwinDesk](https://github.com/InukaAsith/TwinDesk). The other
+computer runs stock TwinDesk as the **host** (it owns the keyboard/mouse); this app is the **guest**:
+it receives `kvm.take`, `k.mm`, `k.md`, `k.wh`, `k.kd`/`k.ku`, injects them locally, and sends
 `kvm.home` when the pointer is pushed back through the same edge.
 
 Scope today:
@@ -24,16 +24,17 @@ Scope today:
 - return edge;
 - Caps Lock sync, cursor lock, RTT, retries;
 - background keep-alive;
-- automatic discovery of Macs on UDP 47801;
-- keyboard-layout shortcut remapping and Mac input-method status;
-- text clipboard (Mac ↔ HarmonyOS);
+- automatic discovery of other computers on UDP 47801;
+- keyboard-layout shortcut remapping and the other computer's input-method status;
+- text clipboard (other computer ↔ HarmonyOS);
 - file transfer both ways (send/receive, batches, history, notifications);
 - English + Simplified Chinese UI, light/dark.
 
 Out of scope so far: clipboard images, audio, screen sharing, trackpad gestures (`k.ge`), multiple
-Macs, multi-monitor, BLE discovery.
+other computers, multi-monitor, BLE discovery.
 
-The app **cannot** drive the Mac: ordinary HarmonyOS apps have no global input capture.
+The app **cannot** drive the other computer: ordinary HarmonyOS apps have no global input
+capture.
 
 ---
 
@@ -41,23 +42,23 @@ The app **cannot** drive the Mac: ordinary HarmonyOS apps have no global input c
 
 Working and seen on a real HarmonyOS PC (HAD-W32):
 
-- pairing (6-digit SAS + certificate pinning) against a real Mac;
+- pairing (6-digit SAS + certificate pinning) against a real TwinDesk host;
 - `hello`/`welcome`, ping/pong, automatic reconnect;
 - cursor crossings both ways, buttons, wheel, Shift+wheel PageUp/PageDown;
 - Caps Lock sync, cursor lock, latency chip;
 - English/中文 switching (including builders), light/dark theme;
-- keyboard-layout selector and status for the Mac's input method;
+- keyboard-layout selector and status for the other computer's input method;
 - UDP discovery list;
-- Mac → HarmonyOS clipboard (once the Mac's Clipboard switch is on);
-- HarmonyOS → Mac clipboard after one Paste click, then automatic while the grant lasts;
+- other computer → HarmonyOS clipboard (once its Clipboard switch is on);
+- HarmonyOS → other computer clipboard after one Paste click, then automatic while the grant lasts;
 - persistent `READ_PASTEBOARD` on a PC / 2in1: granted silently on switch-on and remembered, with
   the PasteButton fallback kept for profiles that refuse it;
 - file transfer UI: picker/drag, send queue, receive prompt, destination picker, history, the
   Files section renders and switches correctly on the device;
 - signed HAP builds, installs and launches.
 
-File transfer against a real Mac (`file.offer` → `accept` → chunks → `file.end` → `files.done`) has
-**not** been re-run end to end; the Node suite drives it against a simulated peer. See §11.
+File transfer against a real TwinDesk host (`file.offer` → `accept` → chunks → `file.end` →
+`files.done`) has **not** been re-run end to end; the Node suite drives it against a simulated peer. See §11.
 
 Uncertain / needs device confirmation:
 
@@ -224,13 +225,14 @@ Docs: `README.md`, `CHANGELOG.md`, `docs/protocol-notes.md`, `docs/verification.
 
 ## 5. Session / protocol invariants
 
-- WSS to the Mac on TCP **47800**, JSON messages with `t`.
+- WSS to the other computer on TCP **47800**, JSON messages with `t`.
 - Certificate is self-signed; `skipRemoteValidation` is set and the SHA-256 DER fingerprint is
   pinned instead. Never send the token before the fingerprint check.
 - `hello` claims `os: "linux"` and omits `il` (no tdv2 UDP input lane).
 - HarmonyOS TLSSocket order is **bind → subscribe → connect → send**. `on()` before `bind()`
   silently does nothing. This was a real bug source.
-- Ping every 1000 ms; Mac drops after 8000 ms silence. A `kvm.take` must be accepted within 1000 ms.
+- Ping every 1000 ms; the other computer drops after 8000 ms silence. A `kvm.take` must be accepted
+  within 1000 ms.
 - Reconnect: capped backoff 0.5 → 10 s, not while pairing.
 - `kvm.displays` reports the primary display in **points** (vp), `scale = densityPixels`.
 - Injection coordinates use the numbers `display.getDefaultDisplaySync()` reports directly; do not
@@ -242,7 +244,7 @@ Docs: `README.md`, `CHANGELOG.md`, `docs/protocol-notes.md`, `docs/verification.
   injection; accumulate to whole vp. Shift+wheel in a terminal sends plain PageUp/PageDown, with
   Shift released around the key.
 - Caps Lock is read through `OH_Input_CreateKeyState`/`GetKeySwitch`; `KEY_SWITCH_ON = 2`.
-- `k.kd` carries `ch` (letter typed on the Mac) and `im` (input-method language). Ctrl/Cmd+letter
+- `k.kd` carries `ch` (letter typed on the other computer) and `im` (input-method language). Ctrl/Cmd+letter
   shortcuts are remapped to this PC's layout's key for that letter. `tx` is not typed: HarmonyOS
   has no global text-typing API, so fall back to the physical key.
 - Files use the `file.*` family, not `fx`/`fx2`. A batch is an offer with `batch` (non-empty string)
@@ -284,7 +286,8 @@ Docs: `README.md`, `CHANGELOG.md`, `docs/protocol-notes.md`, `docs/verification.
 - If 47801 is busy, the wrapper reopens on a random port and relies on probe replies.
 - `DiscoveryBook` is pure and tested; it ignores self/probe/broken/other-version datagrams, keeps
   devices for 10 s, sorts invites first, normalises `::ffff:` addresses.
-- UI shows **Nearby Macs** only while unpaired; tapping one fills address/port and starts pairing.
+- UI shows **Nearby computers** only while unpaired; tapping one fills address/port and starts
+  pairing.
 - Not implemented: BLE discovery, Accepting invites, mesh.
 
 ---
@@ -298,9 +301,9 @@ Docs: `README.md`, `CHANGELOG.md`, `docs/protocol-notes.md`, `docs/verification.
   ignore `clip.image*`; remember incoming text so it is not echoed back.
 - Outgoing: `clip {text}`; remember last sent.
 - Pull: `clip.request`; TwinDesk answers with its current copy if changed.
-- Mac's own Clipboard master switch is **off by default**; Send and Receive are separate. Without
-  the master switch nothing works in either direction. The UI shows a warning when the Mac's policy
-  says `accept:false`.
+- The other computer's Clipboard master switch is **off by default**; Send and Receive are
+  separate. Without the master switch nothing works in either direction. The UI shows a warning
+  when that computer's policy says `accept:false`.
 
 ### HarmonyOS restriction (the important part)
 
@@ -376,7 +379,7 @@ plain TypeScript (the `@Observed` decorator is the only ArkUI-ism) and has its o
   against what is already on disk.
 - Size limit is 16 TiB (`FILE_MAX_BYTES`); an offer above it is refused rather than truncated.
 - A lone file sent by this app is offered as `index:1, count:1`; outgoing batches are not
-  implemented (the Mac's batches are).
+  implemented (the other computer's batches are).
 
 ### Destination and staging
 
@@ -410,13 +413,13 @@ plain TypeScript (the `@Observed` decorator is the only ArkUI-ism) and has its o
 ## 9. Keyboard layouts / input methods
 
 - `KeyLayout.ets` has US/UK, German, French, Spanish, Dvorak, Colemak letter maps.
-- With Ctrl/Cmd held, `ch` (the letter the Mac typed) is looked up in the local layout and the
-  injected code is the local key for that letter. Key-up follows the same mapped key.
+- With Ctrl/Cmd held, `ch` (the letter the other computer typed) is looked up in the local layout and
+  the injected code is the local key for that letter. Key-up follows the same mapped key.
 - Without Ctrl/Cmd, physical `code` is correct: the receiver's layout decides the character.
 - Layout is a setting, stored as `keyboardLayout`; default `us`. HarmonyOS has no public API for the
   active hardware layout, hence the selector.
-- `im` from `k.kd` is shown as a status chip ("Mac input: Chinese (Simplified)"). This side cannot
-  switch the system input method; HarmonyOS only lets an input-method app do that. `tx` is not
+- `im` from `k.kd` is shown as a status chip ("Other computer input: Chinese (Simplified)"). This side
+  cannot switch the system input method; HarmonyOS only lets an input-method app do that. `tx` is not
   typed; physical key fallback.
 
 ---
@@ -449,11 +452,11 @@ plain TypeScript (the `@Observed` decorator is the only ArkUI-ism) and has its o
 - The connection-problem dialog (`detailsOverlay`) carries the **activity log**: `Log.subscribe`
   feeds a bounded 40-line view (`LOG_VIEW_LINES`) behind Show/Hide. Keep it wired — it is the only
   diagnostics channel a user can read, since `Log` otherwise only writes to hilog.
-- The Paste click must answer: `authorizeClipboard()` reports "connect first", "the Mac is not
+- The Paste click must answer: `authorizeClipboard()` reports "connect first", "the other computer is not
   accepting", "nothing new" and "the system refused" instead of returning silently. Those are the
   `clipboard.offline` / `clipboard.macOff` / `clipboard.empty` / `clipboard.refused` strings.
 - **Any new click target must be reachable by keyboard.** `Forget`, `Details`, `Search again`, the
-  theme/language chips, the Nearby Macs rows and the log Show/Hide link are `Text`/`Row` nodes so
+  theme/language chips, the Nearby computers rows and the log Show/Hide link are `Text`/`Row` nodes so
   they keep their layout, and a `Text` is not focusable in ArkUI. The pattern is
   `.focusable(true).focusBox(this.focusRing()).onKeyEvent(... this.activates(event) ...)`, with the
   action also in `onClick`; `activates()` covers Enter, Numpad Enter and Space, because a non-BUTTON
@@ -513,7 +516,8 @@ plain TypeScript (the `@Observed` decorator is the only ArkUI-ism) and has its o
 Suites:
 
 - `run-kvm.js` — driven side, edges, wheel, Shift paging, buttons, layout remap, IME event.
-- `run-client.js` — pairing against a fake Mac, welcome, ping, crossing, token/pinning, policy.
+- `run-client.js` — pairing against a fake TwinDesk host, welcome, ping, crossing, token/pinning,
+  policy.
 - `run-layout.js` — each layout, key-up pairing, reset, IME names.
 - `run-discovery.js` — beacon parsing, dedupe, invites, staleness, IPv4-mapped addresses.
 - `run-clip.js` — policy, receive/send, echo prevention, auto-send, size limit, refused reads,
@@ -538,18 +542,18 @@ When changing the page, **run hvigor**. The page cannot be typechecked by tsc.
 
 ## 12. Known limitations / open work
 
-- **Clipboard:** text only, 256 KB, no pictures/queue. Mac master switch must be on. On a PC / 2in1
-  the persistent `READ_PASTEBOARD` grant removes the per-run click; if it is refused, one Paste click
+- **Clipboard:** text only, 256 KB, no pictures/queue. The other computer's Clipboard master
+  switch must be on. On a PC / 2in1 the persistent `READ_PASTEBOARD` grant removes the per-run click; if it is refused, one Paste click
   per run is still needed.
 - **Files:** the whole flow is implemented and Node-tested, but has not been run end-to-end against
-  a real Mac in this round. Outgoing *batches* are not implemented (a multi-select becomes
-  independent lone offers); incoming batches from the Mac are handled. A paused receiving batch ends
-  and is not resumed. Destination must be writable; there is no app-storage fallback by design.
+  a real TwinDesk host in this round. Outgoing *batches* are not implemented (a multi-select becomes
+  independent lone offers); incoming batches from the other computer are handled. A paused receiving
+  batch ends and is not resumed. Destination must be writable; there is no app-storage fallback by design.
 - **Background:** continuous task may be refused (`APP_NAP ... not in system exemption list`).
   Verify by minimising for 15–20 s and checking that the session stays online. Files stream over the
   same session, so a refused task can also freeze a transfer when the window is hidden.
 - **Trackpad gestures (`k.ge`)** are ignored. Implementing zoom/back/forward/overview is tier-2 work.
-- **Multiple Macs** are not modelled; `Store` has a single `host*` record.
+- **Multiple host computers** are not modelled; `Store` has a single `host*` record.
 - **One display** only; primary display in its own coordinate space, no multi-monitor/DPI mapping.
 - **Discovery** is IPv4 LAN only; no BLE, invitations, mesh.
 - **Non-Latin alphabets (`tx`)** fall back to physical keys; IME language is display-only.
@@ -566,9 +570,9 @@ Potential next steps, in rough priority:
 
 1. Obtain a `READ_PASTEBOARD` ACL profile → make the switch the only clipboard control.
 2. Add `k.ge` gestures (zoom = Ctrl+`=`/`-`, back/forward, overview) with device testing.
-3. Multi-Mac support (a host list, per-host token/fingerprint, UI).
+3. Multi-host support (a host list, per-host token/fingerprint, UI).
 4. Device-verify the continuous task; if refused, investigate `dataTransfer`/other modes or accept.
-5. Add more end-to-end tests against a real Mac (TLS, crossing, clipboard).
+5. Add more end-to-end tests against a real TwinDesk host (TLS, crossing, clipboard).
 
 ---
 
@@ -629,8 +633,9 @@ Potential next steps, in rough priority:
    - Files section: send a file via picker and via drag, watch progress and cancel one; receive a
      file into Downloads/TwinDesk, then change the folder and receive again; turn **Ask before
      receiving** on and answer both ways; check history filter/open/delete/clear;
-   - if a Mac is available: pair/connect, cross both ways, wheel, Shift+wheel, clipboard both ways,
-     a file each way (single and multi-file batch from the Mac's Send/paste).
+   - if another computer with TwinDesk is available: pair/connect, cross both ways, wheel,
+     Shift+wheel, clipboard both ways, a file each way (single and multi-file batch from the other
+     computer's Send/paste).
 6. Check hilog for JS exceptions; system warnings (`FeatureManager`, `APP_NAP`, `TFO`) are not app
    crashes.
 

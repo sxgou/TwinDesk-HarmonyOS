@@ -15,7 +15,7 @@ What runs:
 | Script | Checks |
 | --- | --- |
 | `run-kvm.js` | the driven side: entry on each edge, moves, return-edge resistance, refusals, button order, wheel in vp, Shift + wheel paging, key up/down, displays in points |
-| `run-client.js` | pairing against a fake Mac: commit/reveal, the six-digit code, `pair.ok`, `hello`/`welcome`, `kvm.displays`, `ping`/`pong`, a crossing, `bad_token`, certificate pinning |
+| `run-client.js` | pairing against a fake TwinDesk host: commit/reveal, the six-digit code, `pair.ok`, `hello`/`welcome`, `kvm.displays`, `ping`/`pong`, a crossing, `bad_token`, certificate pinning |
 | `run-layout.js` | the shortcut layout swap (US, German, French, Dvorak, Colemak), key-up pairing, reset, IME names |
 | `run-discovery.js` | UDP beacon parsing, de-duplication, invites, staleness, copies |
 | `run-clip.js` | clipboard policy, incoming/outgoing text, echo prevention, size limit, refused reads |

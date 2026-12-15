@@ -5,7 +5,7 @@ written without a device to run them on.
 
 How to capture on the HarmonyOS PC:
 
-1. Open TwinDesk and connect to the Mac (light and dark are separate shots).
+1. Open TwinDesk and connect to the other computer (light and dark are separate shots).
 2. Take a screenshot with the system shortcut (`Ctrl` + `Shift` + `S` on most HarmonyOS PCs) or with
    `hdc shell snapshot_display -f /data/local/tmp/twindesk.jpeg`
    followed by `hdc file recv /data/local/tmp/twindesk.jpeg`.

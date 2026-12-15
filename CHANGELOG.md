@@ -6,9 +6,9 @@ Files travel between the two machines, the clipboard no longer needs a click on 
 PC, and the settings moved into a sidebar.
 
 - **File transfer, both directions.** **Choose files** (multi-select) or drop files on the send
-  card; each file is offered to the Mac and streamed in 64 KiB base64 chunks with a running SHA-256.
-  The Mac answers `file.accept`/`file.refuse`, shows its progress in its own UI, and reports where
-  the file landed (`file.done`). The send card shows per-file state, progress, smoothed speed and a
+  card; each file is offered to the other computer and streamed in 64 KiB base64 chunks with a
+  running SHA-256. The other computer answers `file.accept`/`file.refuse`, shows its progress in its
+  own UI, and reports where the file landed (`file.done`). The send card shows per-file state, progress, smoothed speed and a
   Cancel button; up to ten files may stream at once (`Files at once`, 1–10) and the rest wait in a
   queue.
 - **Received files land in a real folder.** By default the purpose-made **TwinDesk** folder in
@@ -17,8 +17,8 @@ PC, and the settings moved into a sidebar.
   requested on first use, and received files are staged in the app cache and copied into place once
   complete (a picker folder only opens files that already exist). If the chosen folder is gone the
   app says so and falls back to Downloads/TwinDesk.
-- **Folders survive a batch.** A multi-file Send or paste on the Mac carries a `batch` id and each
-  file's `rel` path; the receiving side recreates those folders (bounded to 8 levels, sanitised
+- **Folders survive a batch.** A multi-file Send or paste on the other computer carries a `batch`
+  id and each file's `rel` path; the receiving side recreates those folders (bounded to 8 levels, sanitised
   segments) and answers `files.done {batch, ok, where, files}` when the batch finishes. A sender
   that pauses its batch sends `file.cancel {pause:true}`, which ends the receiver quietly without a
   `files.done`.
@@ -37,8 +37,8 @@ PC, and the settings moved into a sidebar.
 - **A finished receive is announced** with a toast and a system notification (permission asked
   once).
 - **Transfers yield to the pointer.** The gap between chunks is adapted to the measured RTT so the
-  1 s ping and the Mac's mouse events stay on time; **Prefer a smooth pointer** (on by default) can
-  be turned off to favour transfer speed, which narrows the cap.
+  1 s ping and the other computer's mouse events stay on time; **Prefer a smooth pointer** (on by
+  default) can be turned off to favour transfer speed, which narrows the cap.
 - **Persistent clipboard read on a PC.** `ohos.permission.READ_PASTEBOARD` is now declared and
   requested when **Share clipboard** is turned on. A 2in1/PC grants it silently and remembers the
   choice, so automatic sending works from the first copy; where it is refused, the Paste security
@@ -73,8 +73,8 @@ do nothing without saying so.
   the intent and connects as soon as the injection dialog is allowed; an explicit **Disconnect**
   cancels it, and returning from the background does not reconnect on its own.
 - **The Paste click always answers.** It now says when there is no session
-  (`clipboard.offline`), when the Mac is not accepting items (`clipboard.macOff`), when nothing new
-  was copied (`clipboard.empty`) and when the system refused the read (`clipboard.refused`), instead
+  (`clipboard.offline`), when the other computer is not accepting items (`clipboard.macOff`), when
+  nothing new was copied (`clipboard.empty`) and when the system refused the read (`clipboard.refused`), instead
   of returning silently and leaving a green button on an offline screen.
 - **Activity log in the connection-problem dialog.** `Log` collected 200 lines that nothing
   displayed; the dialog gained a Show/Hide log panel with the last 40 lines, fed by
@@ -86,19 +86,20 @@ do nothing without saying so.
   Paste button's two fills became palette entries (`pasteOff` / `pasteOn` / `onPaste`): its green
   now carries white at 7.3:1 instead of 3.5:1, and no hard-coded hex is left in the card.
 - **Every control is reachable with Tab.** `Forget`, `Details`, `Search again`, the Light/Dark and
-  language chips, the Nearby Macs rows and the log Show/Hide link were `Text`/`Row` nodes with only
-  an `onClick`: Tab skipped them and Enter/Space did nothing. They are now `.focusable(true)` with an
+  language chips, the Nearby computers rows and the log Show/Hide link were `Text`/`Row` nodes with
+  only an `onClick`: Tab skipped them and Enter/Space did nothing. They are now `.focusable(true)` with an
   accent `focusBox` ring and an `onKeyEvent` that activates on Enter, Numpad Enter or Space
   (`Index.activates`). The decorative status dots are hidden from accessibility
   (`accessibilityLevel('no')`).
 - **The address field takes what people paste.** `https://192.168.1.20/`, `192.168.1.20:47801` and
-  `mac.local` all work now: the scheme, path and an inline port are split off, the host is checked
+  `peer.local` all work now: the scheme, path and an inline port are split off, the host is checked
   (IPv4/IPv6/host name) and the port has to be 1–65535. A URL, a typo or a `0` port is refused with
   its own message instead of an opaque socket error, and the fields show the normalised values.
 - **Dragging a speed slider no longer writes preferences 60 times a second.** The value is applied
   live to the pointer/wheel, but `Store.setNumber` only runs when the drag is not `Moving`.
 - **Forget asks first.** It drops the token and the pinned fingerprint, so it now opens a
-  confirmation dialog naming the Mac; the confirm button is red. Cancelling leaves the pairing.
+  confirmation dialog naming the other computer; the confirm button is red. Cancelling leaves the
+  pairing.
 - **The launch window matches the system colour mode.** `start_window_background` was a dark colour
   in `base` only, so a light-themed launch flashed dark. It is now the light background in `base`
   and `#0a0f14` in a `dark` qualifier; both variants are in the compiled resource index.
@@ -154,8 +155,8 @@ Clipboard moved into one launch prompt; the in-app switch and buttons are gone.
   **Not now**. Choosing either asks for the screen-control grant; the Paste choice grants the
   clipboard read first, then the system dialog appears. This is one app popup plus the unavoidable
   system allow.
-- A Paste click sends the current copy, arms the watcher and asks the Mac for its current copy.
-  The prompt closes; copies then go both ways without further UI.
+- A Paste click sends the current copy, arms the watcher and asks the other computer for its current
+  copy. The prompt closes; copies then go both ways without further UI.
 - No clipboard switch, no Send/Pull buttons, and no clipboard row in *This computer*.
 - **Not now** leaves clipboard off for that run; the app still works. The prompt returns on the
   next launch, because HarmonyOS does not persist the clipboard grant for normal apps.
@@ -165,7 +166,8 @@ Clipboard moved into one launch prompt; the in-app switch and buttons are gone.
 Clipboard follows the switch.
 
 - **Share clipboard** is the only setting and is remembered. Turning it on sends the policy, asks
-  the Mac for its current copy (`clip.request`) and tries to arm automatic sending straight away.
+  the other computer for its current copy (`clip.request`) and tries to arm automatic sending
+  straight away.
 - On launch with the switch on, the welcome does the same automatically: no need to open the
   clipboard settings again.
 - Automatic sending stays on after the first Paste click; the prominent **Allow automatic sending**
@@ -176,8 +178,8 @@ Clipboard follows the switch.
 
 ## 0.9.4 — 2026-12-01
 
-Mac → HarmonyOS clipboard was confirmed working once the Mac's Clipboard switch was on; this
-release makes the other direction obvious and easier.
+Other computer → HarmonyOS clipboard was confirmed working once the other computer's Clipboard
+switch was on; this release makes the other direction obvious and easier.
 
 - **Send this PC’s clipboard** moved into the status card at the top, next to the Paste security
   button, so it is visible as soon as the session is online. It was a small row at the bottom of
@@ -192,11 +194,11 @@ release makes the other direction obvious and easier.
 
 Clipboard diagnosis and recovery.
 
-- **Pull from Mac** sends `clip.request`, so a copy made before connecting (or before the switch
-  was on) can be fetched without copying again.
+- **Pull from other computer** sends `clip.request`, so a copy made before connecting (or before
+  the switch was on) can be fetched without copying again.
 - The clipboard row now reports the last event: received characters, sent, or the error. If the
-  Mac's `clip.policy` says it does not accept clipboard items (its Clipboard master switch or
-  Receive is off), a warning says so.
+  other computer's `clip.policy` says it does not accept clipboard items (its Clipboard master
+  switch or Receive is off), a warning says so.
 - The Paste security button now checks `PasteButtonOnClickResult.SUCCESS` before reading, as the
   clipboard API requires; a refused click is reported instead of reading an empty clipboard.
 - Clipboard activity and failures are logged with lengths to hilog.
@@ -229,13 +231,14 @@ Second-tier work, part two.
   page's strings now come from one table (`core/Strings.ets`); diagnostics stay English.
 - **Keyboard layouts**: a **Keyboard layout** setting (US/UK, German, French, Spanish, Dvorak,
   Colemak) moves Ctrl/Cmd + a letter to this layout's key for that letter, so a shortcut works
-  across different layouts. The Mac's input-method language (`k.kd im`) is shown as a status chip;
+  across different layouts. The other computer's input-method language (`k.kd im`) is shown as a
+  status chip;
   `tx` falls back to the physical key because HarmonyOS cannot type arbitrary text globally.
-- **Discovery**: listens for TwinDesk's UDP beacons on 47801 and lists **Nearby Macs**; tapping one
-  fills the address/port and starts pairing. Falls back to a direct probe on a random port if 47801
+- **Discovery**: listens for TwinDesk's UDP beacons on 47801 and lists **Nearby computers**; tapping
+  one fills the address/port and starts pairing. Falls back to a direct probe on a random port if 47801
   is taken.
-- **Clipboard text**: applies the Mac's copies to the HarmonyOS pasteboard; **Send clipboard** uses
-  a Paste security button for the temporary read grant. Text only, 256 KB limit, echo prevention,
+- **Clipboard text**: applies the other computer's copies to the HarmonyOS pasteboard; **Send
+  clipboard** uses a Paste security button for the temporary read grant. Text only, 256 KB limit, echo prevention,
   opt-in with a switch.
 
 ## 0.8.0 — 2026-11-30
@@ -260,7 +263,7 @@ Second-tier work, part one.
   waits for **Connect**, which asks again and connects as soon as the grant arrives.
 - While the grant is missing, the status card shows a red line next to the primary action (amber
   while the dialog is up). A crossing refused for lack of the grant also asks again (at most once
-  every 5 s), so the dialog appears exactly when the Mac tries to take over.
+  every 5 s), so the dialog appears exactly when the other computer tries to take over.
 
 ## 0.7.1 — 2026-11-30
 
@@ -274,18 +277,18 @@ Second-tier work, part one.
 The first "daily use" pass.
 
 - **Details dialog**: when a connection fails, the status card offers **Details** with the error and
-  the usual causes (Mac awake, same network, pairing, injection grant). Esc closes it.
+  the usual causes (other computer awake, same network, pairing, injection grant). Esc closes it.
 - **Caps Lock follows the input** (`kvm.caps`): the client reads the system's Caps Lock switch and
-  turns it to match the Mac's when a crossing happens, and reports its own when the pointer goes
-  home.
-- **Cursor lock** (`kvm.lock`) is shown as a chip while the Mac has the cursor locked here.
+  turns it to match the other computer's when a crossing happens, and reports its own when the
+  pointer goes home.
+- **Cursor lock** (`kvm.lock`) is shown as a chip while the other computer has the cursor locked here.
 - **Latency**: the ping round trip is shown in the status chips.
 - **Retries are visible**: “Automatic retry #n in ~Ns”, and the primary button becomes **Retry now**
   while a retry is pending.
 - **Connect on launch**: an option to start the session as soon as the app opens (on by default for
-  a paired Mac).
+  a paired computer).
 - **Display changes** (resolution, display add/remove) are picked up through `display.on('change')`
-  and reported to the Mac again.
+  and reported to the other computer again.
 - Smaller touches: Enter in the port field pairs, hover feedback on text actions.
 - New app icon: two overlapping screens on a blue→teal gradient (layered icon + 144 px start icon).
 - Removed the on-screen Activity panel and the per-event debug traces (wheel / click / drag). The

@@ -11,8 +11,8 @@ the next person knows where to start.
   theme buttons and chips) and remembers it; the layout selector renders; the clipboard switch and
   Paste security button render; the Files section renders with its sender, history and destination
   controls; the injection dialog is requested on launch and the card follows the grant.
-- End-to-end input and file transfer with a Mac (the TLS session, a crossing, clipboard, `file.*`)
-  still depend on a Mac running TwinDesk and were not re-run here.
+- End-to-end input and file transfer with another computer (the TLS session, a crossing,
+  clipboard, `file.*`) still depend on another computer running TwinDesk and were not re-run here.
 
 ## Compiler checks
 
@@ -38,7 +38,7 @@ the next person knows where to start.
 
 Run them with `cd tools/tests && npm install && npm test` (see `tools/tests/README.md`). The core
 modules are compiled to CommonJS and driven by simulations, using a stub injection bridge and a
-fake Mac.
+fake TwinDesk host.
 
 **`KvmDriven`** — entry on each side with an offset; moves accumulate in display units; the return
 edge fires `kvm.home` only after the resistance; nothing is injected while home; `kvm.take` is
@@ -69,8 +69,8 @@ prevention both ways, 256 KB limit, refused reads, pictures ignored.
 outgoing chunks carry the file's bytes and an accurate digest; incoming chunks are counted, hashed
 and verified, and a wrong size or SHA-256 is an error, not a kept file; a lone file lands in
 Downloads/TwinDesk with a free name; a picked folder receives through cache staging and the temp is
-removed; a Mac batch recreates its folders, sanitises `rel`, and answers `files.done` exactly once
-with the right `ok`/`files` counts; `pause` ends a batch without `files.done`; cancel and disconnect
+removed; a batch from the other computer recreates its folders, sanitises `rel`, and answers
+`files.done` exactly once with the right `ok`/`files` counts; `pause` ends a batch without `files.done`; cancel and disconnect
 clean up partials; the send and history limits apply. The CoreFileKit stub reproduces the real
 `isDirectory()` method, offset semantics and the async `copy()`.
 
@@ -80,16 +80,16 @@ clean up partials; the send and history limits apply. The CoreFileKit stub repro
 
 - The continuous background task (`multiDeviceConnection`): whether the system grants it to this app
   on a real PC, and whether the process then keeps its timers and the injection grant.
-- The `TLSSocket` handshake against a real TwinDesk Mac (in particular
+- The `TLSSocket` handshake against a real TwinDesk host (in particular
   `skipRemoteValidation`, `getRemoteCertificate` returning DER, and `message` delivery).
 - Injection on a real 2in1: the coordinate space (display units, no `densityPixels` scaling),
   `[1, w-1]` clamping, the wheel `AXIS_BEGIN/UPDATE/END` sequence and the drag behaviour.
 - The ArkUI layout, the agreement dialog and the Paste security button.
-- UDP discovery against a real Mac (binding 47801, broadcast, beacons).
-- Switching a real input method: only the Mac's language is shown.
-- File transfer against a real Mac: `file.offer`/`accept`/`chunk`/`end`/`done` and `files.done`,
-  the exact chunk pacing, and how the Mac names and saves a received batch. Only the simulated peer
-  has been exercised.
+- UDP discovery against a real TwinDesk host (binding 47801, broadcast, beacons).
+- Switching a real input method: only the other computer's language is shown.
+- File transfer against a real TwinDesk host: `file.offer`/`accept`/`chunk`/`end`/`done` and
+  `files.done`, the exact chunk pacing, and how the other computer names and saves a received batch.
+  Only the simulated peer has been exercised.
 - The Downloads permission and picked-folder URI persistence on a real profile; the cache-staging
   copy into a picked folder.
 
